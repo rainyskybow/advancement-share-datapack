@@ -5,12 +5,14 @@
   "type": "module",
   "description": "Minecraft Java Edition (1.21.6 - 26.4) サーバー向け進捗共有GUIデータパック・オリジナル進捗Web GUI・AIスキル",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "web"
   ],
   "scripts": {
-    "build": "npm run build -w @advancement-share/core && npm run build -w @advancement-share/cli",
-    "typecheck": "npm run typecheck -w @advancement-share/core && npm run typecheck -w @advancement-share/cli",
-    "test": "npm run build && npm run test -w @advancement-share/core && npm run test -w @advancement-share/cli",
+    "build": "npm run build -w @advancement-share/core && npm run build -w @advancement-share/cli && npm run build -w @advancement-share/web",
+    "typecheck": "npm run typecheck -w @advancement-share/core && npm run typecheck -w @advancement-share/cli && npm run typecheck -w @advancement-share/web",
+    "test": "npm run build && npm run test -w @advancement-share/core && npm run test -w @advancement-share/cli && npm run test -w @advancement-share/web",
+    "dev:web": "npm run dev -w @advancement-share/web",
     "cli": "node packages/cli/dist/src/cli.js"
   },
   "devDependencies": {
