@@ -1,0 +1,34 @@
+# 依存関係・ビルド成果物
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# 生成されるデータパック出力（一時成果物）
+output/
+tmp/
+*.zip
+
+# 環境変数・機密情報
+.env
+.env.local
+.env.*.local
+
+# ログ・キャッシュ
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.cache/
+
+# OS・エディタ設定
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# テストカバレッジ
+coverage/
