@@ -1,6 +1,7 @@
 /**
  * バージョン別公式バニラ進捗カタログ（Minecraft Java Edition 1.21.6 - 26.4）。
- * データは公式 misode/mcmeta (1.21.6-summary - 26.4-summary) から抽出した全127件を含みます。
+ * データ作成元: https://github.com/misode/mcmeta (1.21.6-summary - 26.4-summary の data/advancement/data.min.json)
+ * 詳細な出典・権利表記は packages/core/src/catalog/data/DATA_SOURCES.md を参照してください。
  */
 
 import type {

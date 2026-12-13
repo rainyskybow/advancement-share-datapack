@@ -43,7 +43,19 @@ npm test
 - [要件定義書（docs/requirements.md）](./docs/requirements.md)
 - [詳細設計書（docs/architecture.md）](./docs/architecture.md)
 - [共通プロジェクトスキーマ（packages/core/schemas/advancement-project.schema.json）](./packages/core/schemas/advancement-project.schema.json)
+- [データ出典・参照リポジトリ詳細（packages/core/src/catalog/data/DATA_SOURCES.md）](./packages/core/src/catalog/data/DATA_SOURCES.md)
 - [開発ガイドライン（AGENTS.md）](./AGENTS.md)
+
+## データ出典・参照リポジトリ・権利表記
+
+本プロジェクトのデータ作成および設計において、以下のリポジトリをデータソースおよびリファレンス元として使用しています。
+
+- **バニラ進捗カタログ・バージョン仕様データ作成元**: [misode/mcmeta](https://github.com/misode/mcmeta)
+  - `1.21.6-summary` から `26.4-summary` までの `version.json` および `data/advancement/data.min.json` をもとに、[vanilla-advancements.json](./packages/core/src/catalog/data/vanilla-advancements.json) および [versions.ts](./packages/core/src/catalog/versions.ts) を作成しました。
+- **ゲーム内公式 Dialog GUI・データパック設計リファレンス元**: [rainyskybow/world-atlas-datapack](https://github.com/rainyskybow/world-atlas-datapack)
+  - ポーズ画面ランチャー、動的 Dialog 遷移設計、マクロ改行禁止規約、インライン `show_dialog` 詳細表示、プレイヤー名取得、O(1) 進捗同期パターンのベースとして参照しています。
+- **権利・非公式表記**:
+  - Minecraft のゲーム内データ、進捗ID、アイテムID、翻訳キー等の権利は Mojang AB / Microsoft に帰属します。本プロジェクトは非公式ツールであり、Mojang AB または Microsoft の公式製品・提携製品ではありません。
 
 ## プロジェクトステータス
 

@@ -7,6 +7,7 @@
 | プロジェクト名 | `advancement-share-datapack` |
 | リポジトリ | `https://github.com/rainyskybow/advancement-share-datapack`（Public） |
 | 対象プラットフォーム | Minecraft Java Edition `1.21.6` - `26.4` |
+| データ出典・参照元 | `https://github.com/misode/mcmeta` / `https://github.com/rainyskybow/world-atlas-datapack` |
 | 版数 | 1.0.0 |
 | 作成日 | 2026-12-13 |
 | 関連Issue | #1 |
