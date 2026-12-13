@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.0.0",
+  "pack": {
+    "name": "サーバー共有進捗サンプルパック",
+    "namespace": "adv_share",
+    "description": "サーバー全員で達成進捗を共有閲覧し、オリジナル進捗も楽しめるサンプルデータパック",
+    "targetVersion": "26.4"
+  },
+  "settings": {
+    "triggerName": "adv_share",
+    "syncToPlayers": true,
+    "notifyFirstClear": true,
+    "enablePauseScreenButton": true,
+    "enableQuickActionsKey": false,
+    "language": "ja_jp",
+    "pageSize": 8,
+    "pollBatchSize": 8,
+    "vanillaCategories": {
+      "story": true,
+      "nether": true,
+      "end": true,
+      "adventure": true,
+      "husbandry": true
+    }
+  },
+  "customTabs": [
+    {
+      "id": "server_challenges",
+      "title": "サーバー独自チャレンジ",
+      "description": "このサーバー限定で追加されたオリジナル進捗ツリー",
+      "icon": "minecraft:nether_star",
+      "background": "minecraft:gui/advancements/backgrounds/adventure",
+      "nodes": [
+        {
+          "id": "diamond_collector",
+          "parentId": "root",
+          "title": "ダイヤ富豪",
+          "description": "ダイヤモンドを1スタック（64個）同時に所持する",
+          "icon": "minecraft:diamond_block",
+          "frame": "goal",
+          "showToast": true,
+          "announceToChat": true,
+          "hidden": false,
+          "criteria": [
+            {
+              "key": "has_64_diamonds",
+              "kind": "obtain_item",
+              "item": "minecraft:diamond",
+              "minCount": 64
+            }
+          ],
+          "requirementMode": "all",
+          "rewards": {
+            "experience": 100
+          },
+          "editorPosition": {
+            "x": 200,
+            "y": 0
+          }
+        },
+        {
+          "id": "nether_hunter",
+          "parentId": "diamond_collector",
+          "title": "紅蓮の討伐者",
+          "description": "ブレイズまたはウィザースケルトンを討伐する",
+          "icon": "minecraft:blaze_rod",
+          "frame": "challenge",
+          "showToast": true,
+          "announceToChat": true,
+          "hidden": false,
+          "criteria": [
+            {
+              "key": "kill_blaze",
+              "kind": "kill_entity",
+              "entity": "minecraft:blaze"
+            },
+            {
+              "key": "kill_wither_skeleton",
+              "kind": "kill_entity",
+              "entity": "minecraft:wither_skeleton"
+            }
+          ],
+          "requirementMode": "any",
+          "rewards": {
+            "experience": 250,
+            "items": [
+              {
+                "id": "minecraft:golden_apple",
+                "count": 2
+              }
+            ]
+          },
+          "editorPosition": {
+            "x": 420,
+            "y": 0
+          }
+        },
+        {
+          "id": "cherry_visitor",
+          "parentId": "root",
+          "title": "桜の季節",
+          "description": "サクラの林バイオームを訪れる",
+          "icon": "minecraft:cherry_sapling",
+          "frame": "task",
+          "showToast": true,
+          "announceToChat": true,
+          "hidden": false,
+          "criteria": [
+            {
+              "key": "visit_cherry",
+              "kind": "visit_biome",
+              "biome": "minecraft:cherry_grove"
+            }
+          ],
+          "requirementMode": "all",
+          "editorPosition": {
+            "x": 200,
+            "y": 140
+          }
+        }
+      ]
+    }
+  ],
+  "externalPacks": []
+}
