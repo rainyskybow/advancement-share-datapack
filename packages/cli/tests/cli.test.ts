@@ -11,7 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import { validateProject } from '@advancement-share/core';
+import { generateDatapackFiles, validateProject } from '@advancement-share/core';
+import type { AdvancementProject } from '@advancement-share/core';
 import { runCli } from '../src/index.js';
 import type { CliIo } from '../src/index.js';
 
@@ -233,4 +234,33 @@ test('7. SKILL.md が Agent Skills 標準仕様（frontmatter・参照実在・�
     true,
     `SKILL.md 内のサンプルJSONがバリデーションに失敗しました: ${JSON.stringify(valResult.errors)}`,
   );
+});
+
+test('8. WebチャットAI向け単一完結スキル(minecraft-advancement-chat-ai.md)が自己完結かつサンプルビルド可能であること', () => {
+  const standalonePath = path.join(REPO_ROOT, 'skills/minecraft-advancement-chat-ai.md');
+  assert.equal(fs.existsSync(standalonePath), true, '単一ファイル完結型スキルが存在する必要があります');
+  const content = fs.readFileSync(standalonePath, 'utf8');
+
+  // 他のローカルリファレンスファイルへの相対リンク依存がないこと（単体完結性）
+  assert.equal(
+    /\]\(\.\/references\/|\]\(\.\/scripts\//.test(content),
+    false,
+    '単一ファイル完結型スキルに他ファイルへの相対リンクを含めないでください',
+  );
+
+  // 末尾セクションの完全な出力サンプルJSONブロックを抽出し、検証・データパック生成まで通ること
+  const jsonBlocks = [...content.matchAll(/^```json\r?\n([\s\S]*?)\r?\n^```$/gm)];
+  assert.ok(jsonBlocks.length > 0, 'JSONコードブロックが必要です');
+  const fullSampleBlock = jsonBlocks[jsonBlocks.length - 1]![1]!;
+  const parsed = JSON.parse(fullSampleBlock) as unknown;
+  const valResult = validateProject(parsed);
+  assert.equal(
+    valResult.valid,
+    true,
+    `単一完結スキルのサンプルJSONがバリデーション失敗: ${JSON.stringify(valResult.errors)}`,
+  );
+
+  const generated = generateDatapackFiles(parsed as AdvancementProject);
+  assert.equal(generated.stats.customCount, 4, 'サンプルのオリジナル進捗4件が生成されること');
+  assert.ok('pack.mcmeta' in generated.files);
 });
