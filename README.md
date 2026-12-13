@@ -22,10 +22,15 @@ advancement-share-datapack/
 │   ├── requirements.md                 # 要件定義書
 │   └── architecture.md                 # 詳細設計書
 ├── packages/
-│   └── core/                           # 共通スキーマ・バリデータ・バージョンプロファイル・バニラ進捗カタログ
+│   └── core/                           # 共通コアパッケージ（@advancement-share/core）
 │       ├── schemas/advancement-project.schema.json
 │       ├── src/
-│       └── tests/
+│       │   ├── schema/                 # TypeScript型定義・厳密バリデータ
+│       │   ├── catalog/                # 1.21.6-26.4 バージョンプロファイル・公式バニラ進捗カタログ
+│       │   ├── compiler/               # Criteria 3世代トランスパイラ・オリジナル進捗JSON生成
+│       │   ├── datapack/               # Dialog GUI・ハイブリッド検知・Lキー共有同期生成エンジン
+│       │   └── zip/                    # 出力ZIPビルダー・外部データパックZIPパーサー
+│       └── tests/                      # 自動単体・結合・セキュリティ・規約テスト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -60,8 +65,9 @@ npm test
 ## プロジェクトステータス
 
 - Phase 1: 要件定義フェーズ（完了・マージ済み）
-- Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・PRレビュー待ち）
-- Phase 3 以降: コアデータパック生成エンジン、CLI・AIスキル（`SKILL.md`）、静的Web GUI を順次開発予定
+- Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・マージ済み）
+- Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・PRレビュー待ち）
+- Phase 4 以降: CLIツール・AIスキル（`SKILL.md`）、静的Web GUI（進捗ツリービジュアルエディタ）を順次開発予定
 
 ## 作業情報
 
