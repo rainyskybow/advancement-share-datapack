@@ -1,0 +1,25 @@
+{
+  "name": "@advancement-share/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "advancement-share-datapack 検証・データパック生成・外部ZIP取り込み CLI ツール",
+  "bin": {
+    "adv-share": "./dist/src/cli.js"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test dist/tests"
+  },
+  "dependencies": {
+    "@advancement-share/core": "^0.1.0"
+  }
+}
