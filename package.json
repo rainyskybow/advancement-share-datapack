@@ -1,0 +1,22 @@
+{
+  "name": "advancement-share-datapack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minecraft Java Edition (1.21.6 - 26.4) サーバー向け進捗共有GUIデータパック・オリジナル進捗Web GUI・AIスキル",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
