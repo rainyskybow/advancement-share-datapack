@@ -10,6 +10,16 @@ Minecraft Java Edition（`1.21.6` - `26.4`）サーバー向けに、サーバ�
 - **AIスキル（`SKILL.md`）による自然言語生成**: Agent Skills 仕様に準拠したスキルファイルを提供。コーディングAIエージェントでの自動ビルドだけでなく、ChatGPT / Claude / Gemini 等のチャットAIへMarkdownファイルを渡して生成したJSONを Web GUI へ取り込む運用にも対応します。
 - **幅広い最新バージョン対応**: Minecraft Java Edition `1.21.6` から最新 `26.4` までの `pack_format` / `min_format`、ゲームルール名変更、Predicate / Criteria 構文変更、および公式バニラ進捗差分（124 - 127種）をバージョンプロファイルで自動吸収します。
 
+## クイックスタート
+
+```bash
+npm install
+npm run build
+npm run cli -- build examples/sample-project.json --out output/adv_share-26.4.zip
+```
+
+生成された `.zip` を Minecraft サーバーの `<ワールド>/datapacks/` へ配置してサーバーを再起動すると、ポーズ画面（`Esc` キー）の「サーバー進捗一覧」ボタンや `/trigger adv_share set 1` からGUIを開けます。詳しい導入手順・操作方法・AIスキルを使ったオリジナル進捗作成手順は [使い方ガイド（docs/usage.md）](./docs/usage.md) を参照してください。
+
 ## リポジトリ構成
 
 ```text
@@ -20,17 +30,27 @@ advancement-share-datapack/
 ├── tsconfig.base.json                  # 共通 TypeScript コンパイラ設定
 ├── docs/
 │   ├── requirements.md                 # 要件定義書
-│   └── architecture.md                 # 詳細設計書
+│   ├── architecture.md                 # 詳細設計書
+│   └── usage.md                        # 使い方ガイド（導入・操作・AI作成・CLI）
 ├── packages/
-│   └── core/                           # 共通コアパッケージ（@advancement-share/core）
-│       ├── schemas/advancement-project.schema.json
+│   ├── core/                           # 共通コアパッケージ（@advancement-share/core）
+│   │   ├── schemas/advancement-project.schema.json
+│   │   ├── src/
+│   │   │   ├── schema/                 # TypeScript型定義・厳密バリデータ
+│   │   │   ├── catalog/                # 1.21.6-26.4 バージョンプロファイル・公式バニラ進捗カタログ
+│   │   │   ├── compiler/               # Criteria 3世代トランスパイラ・オリジナル進捗JSON生成
+│   │   │   ├── datapack/               # Dialog GUI・ハイブリッド検知・Lキー共有同期生成エンジン
+│   │   │   └── zip/                    # 出力ZIPビルダー・外部データパックZIPパーサー
+│   │   └── tests/                      # 自動単体・結合・セキュリティ・規約テスト
+│   └── cli/                            # 検証・ビルド・外部ZIP取り込みCLI（@advancement-share/cli）
 │       ├── src/
-│       │   ├── schema/                 # TypeScript型定義・厳密バリデータ
-│       │   ├── catalog/                # 1.21.6-26.4 バージョンプロファイル・公式バニラ進捗カタログ
-│       │   ├── compiler/               # Criteria 3世代トランスパイラ・オリジナル進捗JSON生成
-│       │   ├── datapack/               # Dialog GUI・ハイブリッド検知・Lキー共有同期生成エンジン
-│       │   └── zip/                    # 出力ZIPビルダー・外部データパックZIPパーサー
-│       └── tests/                      # 自動単体・結合・セキュリティ・規約テスト
+│       └── tests/
+├── skills/
+│   ├── minecraft-advancement-chat-ai.md      # WebチャットAI向け 単一ファイル完結型スキル（ChatGPT/Claude/Gemini等）
+│   └── minecraft-custom-advancement/         # Agent Skills 準拠 AI スキル一式（コーディングエージェント向け）
+│       ├── SKILL.md
+│       ├── references/                       # スキーマ・トリガー・バージョン差分リファレンス
+│       └── scripts/build-datapack.mjs        # 検証・ZIPビルドラッパースクリプト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -45,8 +65,11 @@ npm test
 
 ## ドキュメント
 
+- [使い方ガイド（docs/usage.md）](./docs/usage.md) — サーバー導入・ゲーム内GUI操作・OP管理・AIスキル作成・CLI手順
 - [要件定義書（docs/requirements.md）](./docs/requirements.md)
 - [詳細設計書（docs/architecture.md）](./docs/architecture.md)
+- [WebチャットAI用 単一完結スキル（skills/minecraft-advancement-chat-ai.md）](./skills/minecraft-advancement-chat-ai.md) — ChatGPT等へ1ファイル添付するだけでインポート用JSONを作成
+- [AIスキル定義 Agent Skills版（skills/minecraft-custom-advancement/SKILL.md）](./skills/minecraft-custom-advancement/SKILL.md)
 - [共通プロジェクトスキーマ（packages/core/schemas/advancement-project.schema.json）](./packages/core/schemas/advancement-project.schema.json)
 - [データ出典・参照リポジトリ詳細（packages/core/src/catalog/data/DATA_SOURCES.md）](./packages/core/src/catalog/data/DATA_SOURCES.md)
 - [開発ガイドライン（AGENTS.md）](./AGENTS.md)
@@ -66,8 +89,9 @@ npm test
 
 - Phase 1: 要件定義フェーズ（完了・マージ済み）
 - Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・マージ済み）
-- Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・PRレビュー待ち）
-- Phase 4 以降: CLIツール・AIスキル（`SKILL.md`）、静的Web GUI（進捗ツリービジュアルエディタ）を順次開発予定
+- Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・マージ済み）
+- Phase 4: CLIツール（`packages/cli`）・Agent Skills 準拠 AI スキル（`SKILL.md`）・使い方ドキュメント（`docs/usage.md`）（完了・PRレビュー待ち）
+- Phase 5 以降: 静的Web GUI（進捗ツリービジュアルエディタ・ノーコードフォーム・外部ZIP取り込み・AI JSON連携・GitHub Pagesデプロイ）を順次開発予定
 
 ## 作業情報
 

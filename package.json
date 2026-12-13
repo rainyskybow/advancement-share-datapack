@@ -8,9 +8,10 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "build": "npm run build -w @advancement-share/core && npm run build -w @advancement-share/cli",
+    "typecheck": "npm run typecheck -w @advancement-share/core && npm run typecheck -w @advancement-share/cli",
+    "test": "npm run build && npm run test -w @advancement-share/core && npm run test -w @advancement-share/cli",
+    "cli": "node packages/cli/dist/src/cli.js"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
