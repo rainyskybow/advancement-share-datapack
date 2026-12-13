@@ -46,10 +46,11 @@ advancement-share-datapack/
 │       ├── src/
 │       └── tests/
 ├── skills/
-│   └── minecraft-custom-advancement/   # Agent Skills 準拠 AI スキル一式
-│       ├── SKILL.md                    # チャットAI単体・エージェントAI両対応スキル定義
-│       ├── references/                 # スキーマ・トリガー・バージョン差分リファレンス
-│       └── scripts/build-datapack.mjs  # 検証・ZIPビルドラッパースクリプト
+│   ├── minecraft-advancement-chat-ai.md      # WebチャットAI向け 単一ファイル完結型スキル（ChatGPT/Claude/Gemini等）
+│   └── minecraft-custom-advancement/         # Agent Skills 準拠 AI スキル一式（コーディングエージェント向け）
+│       ├── SKILL.md
+│       ├── references/                       # スキーマ・トリガー・バージョン差分リファレンス
+│       └── scripts/build-datapack.mjs        # 検証・ZIPビルドラッパースクリプト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -67,7 +68,8 @@ npm test
 - [使い方ガイド（docs/usage.md）](./docs/usage.md) — サーバー導入・ゲーム内GUI操作・OP管理・AIスキル作成・CLI手順
 - [要件定義書（docs/requirements.md）](./docs/requirements.md)
 - [詳細設計書（docs/architecture.md）](./docs/architecture.md)
-- [AIスキル定義（skills/minecraft-custom-advancement/SKILL.md）](./skills/minecraft-custom-advancement/SKILL.md)
+- [WebチャットAI用 単一完結スキル（skills/minecraft-advancement-chat-ai.md）](./skills/minecraft-advancement-chat-ai.md) — ChatGPT等へ1ファイル添付するだけでインポート用JSONを作成
+- [AIスキル定義 Agent Skills版（skills/minecraft-custom-advancement/SKILL.md）](./skills/minecraft-custom-advancement/SKILL.md)
 - [共通プロジェクトスキーマ（packages/core/schemas/advancement-project.schema.json）](./packages/core/schemas/advancement-project.schema.json)
 - [データ出典・参照リポジトリ詳細（packages/core/src/catalog/data/DATA_SOURCES.md）](./packages/core/src/catalog/data/DATA_SOURCES.md)
 - [開発ガイドライン（AGENTS.md）](./AGENTS.md)

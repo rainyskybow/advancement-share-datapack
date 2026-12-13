@@ -108,42 +108,45 @@ OP 権限を持つプレイヤーがチャット欄で以下を実行します�
 
 ---
 
-## 5. AIスキル（`SKILL.md`）で自然言語からオリジナル進捗を作る
+## 5. AIスキルで自然言語からオリジナル進捗を作る
 
-本プロジェクトは、生の Minecraft JSON やバージョンごとの破壊的変更を覚えなくても、**自然言語だけでオリジナル進捗を作成できる AI スキル**（`skills/minecraft-custom-advancement/SKILL.md`）を提供しています。
+本プロジェクトは、生の Minecraft JSON やバージョンごとの破壊的変更を覚えなくても、**自然言語だけでオリジナル進捗を作成できる2種類の AI スキルファイル** を提供しています。
 
-### 5.1 パターンA: ChatGPT / Claude / Gemini 等のチャットAI単体で使う
+| 利用するAI環境 | 使用するファイル | 特徴 |
+| :--- | :--- | :--- |
+| **ChatGPT / Claude / Gemini 等の Web チャットAI** | [skills/minecraft-advancement-chat-ai.md](../skills/minecraft-advancement-chat-ai.md) | **単一ファイル完結版**。この1ファイルだけを添付して作りたい内容を送るだけで、インポート可能な `advancement-project.json` を生成（スキーマ・全12条件・日本語とMinecraft IDの対応辞書を1ファイルに内蔵） |
+| **Antigravity / Claude Code / Cursor / Codex 等のコーディングAIエージェント** | [skills/minecraft-custom-advancement/SKILL.md](../skills/minecraft-custom-advancement/SKILL.md) | **Agent Skills 標準ディレクトリ版**。参照リファレンスと検証・ZIPビルドスクリプトを同梱し、JSON生成から自動検証・修正・`.zip` ビルドまで一気通貫で完了 |
 
-コマンド実行環境を持たない Web チャットAIでも利用できます。
+### 5.1 パターンA: ChatGPT / Claude / Gemini 等の Web チャットAIで使う（単一 `.md` ファイル添付）
 
-1. [skills/minecraft-custom-advancement/SKILL.md](../skills/minecraft-custom-advancement/SKILL.md) の内容をコピーまたはファイル添付して、チャットAIへ渡します。
-2. 作りたい進捗の内容を自然言語で依頼します。
+コマンド実行環境を持たない Web ブラウザ上のチャットAIでも、**`.md` ファイル1つとプロンプトを渡すだけ** でインポート可能なファイルを作成できます。
 
-#### プロンプト例 1（新規作成）
+1. [skills/minecraft-advancement-chat-ai.md](../skills/minecraft-advancement-chat-ai.md) をダウンロード（または全文コピー）し、ChatGPT / Claude / Gemini のチャット欄へ添付します。
+2. 作りたいオリジナル進捗の内容を自然言語で送信します。
+
+#### プロンプト例 1（新規作成・最短）
 ```text
-添付した SKILL.md のルールに従って、Minecraft 26.4 向けの共通プロジェクトJSONを作ってください。
-以下のオリジナル進捗タブ「建築と冒険の記録」を追加したいです。
+添付した md ファイルのルールに従って、Minecraft 26.4 向けの advancement-project.json を作成してください。
+「建築と冒険の記録」というタブを追加して、次の4つの進捗を入れたいです。
 
-1. 「丸石マイスター」: 丸石を64個同時に集める（task）
-2. 「サクラ散歩」: サクラの林バイオームを訪れる（親は丸石マイスター、task）
-3. 「ネザーの覇者」: ブレイズまたはウィザースケルトンを倒す（親はルート、goal、報酬に経験値150と金リンゴ2個）
-4. 「ビーコン建築家」: ビーコンを設置する（親はネザーの覇者、challenge、報酬に経験値500）
-
-Lキー全員共有はON、ポーズ画面ボタンON、GキーはOFFにしてください。
+1. 丸石マイスター: 丸石を64個同時に集める（task）
+2. サクラ散歩: サクラの林バイオームを訪れる（親は丸石マイスター、task）
+3. ネザーの覇者: ブレイズまたはウィザースケルトンを倒す（親はルート、goal、報酬に経験値150と金リンゴ2個）
+4. ビーコン建築家: ビーコンを設置する（親はネザーの覇者、challenge、報酬に経験値500）
 ```
 
 #### プロンプト例 2（既存プロジェクトJSONへの追記）
 ```text
-添付した SKILL.md のルールに従い、以下の既存プロジェクトJSONの customTabs に、
-新しく「農業マスター」タブ（ニンジンを食べる、ウシを繁殖させる、村人と取引する、の3つの進捗）を追記した完全なJSONを出力してください。
+添付した md ファイルのルールに従い、以下の既存プロジェクトJSONの customTabs に、
+新しく「農業マスター」タブ（ニンジンを食べる、ウシを繁殖させる、村人と取引する、の3つの進捗）を追記した完全な advancement-project.json を出力してください。
 
 （ここに現在のプロジェクトJSONを貼り付け）
 ```
 
-3. チャットAIが出力した JSON を `my-project.json` として保存し、CLI で検証・ビルドします（Phase 5 の静的Web GUI 完成後は、ブラウザ上の「AI JSON インポート」へ直接貼り付けて `.zip` 生成できます）。
+3. チャットAIが出力した `advancement-project.json` をダウンロード（またはJSONコードブロックを保存）し、CLI（または今後 Phase 5 で提供される静的Web GUI のインポート画面）へ取り込んで `.zip` を生成します。
    ```bash
-   npm run cli -- validate my-project.json
-   npm run cli -- build my-project.json --out output/my-pack.zip
+   npm run cli -- validate advancement-project.json
+   npm run cli -- build advancement-project.json --out output/my-pack.zip
    ```
 
 ### 5.2 パターンB: コーディングAIエージェントで自動ビルドまで行う
