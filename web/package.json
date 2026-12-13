@@ -9,7 +9,7 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test tests/build-output.test.mjs"
+    "test": "node ../scripts/run-node-tests.mjs tests"
   },
   "dependencies": {
     "@advancement-share/core": "^0.1.0",
