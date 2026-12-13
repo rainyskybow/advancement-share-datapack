@@ -60,7 +60,7 @@ flowchart TD
 
     CoreEngine -->|"ZIP生成"| OutZip["生成データパック (.zip)"]
     OutZip --> MCServer["Minecraft Java Edition サーバー (1.21.6 - 26.4)"]
-    MCServer -->|"Gキー / /trigger"| DialogGUI["ゲーム内公式 Dialog GUI (全プレイヤー閲覧)"]
+    MCServer -->|"ポーズ画面(Esc) / /trigger"| DialogGUI["ゲーム内公式 Dialog GUI (全プレイヤー閲覧)"]
     MCServer -->|"設定ON時自動同期"| VanillaTree["Lキー 標準進捗画面 (バニラ + オリジナルタブ)"]
 ```
 
@@ -76,7 +76,7 @@ flowchart TD
 
 | Minecraft バージョン | Data Pack Format | `pack.mcmeta` 形式 | 進捗チャット通知ゲームルール名 | 主な技術的留意点 |
 | :--- | :---: | :--- | :--- | :--- |
-| `1.21.6` | `80` | `pack_format` + `supported_formats` | `announceAdvancements` | 公式 `/dialog` システム導入、`#minecraft:quick_actions` 対応 |
+| `1.21.6` | `80` | `pack_format` + `supported_formats` | `announceAdvancements` | 公式 `/dialog` システム導入、`#minecraft:pause_screen_additions` / `#minecraft:quick_actions` 対応 |
 | `1.21.7` / `1.21.8` | `81` | `pack_format` + `supported_formats` | `announceAdvancements` | Dialog 細部調整 |
 | `1.21.9` / `1.21.10` | `88.0` | `min_format` / `max_format` 導入 | `announceAdvancements` | パック形式の範囲配列表記に対応 |
 | `1.21.11` | `94.1` | `min_format` / `max_format` | `show_advancement_messages` | ゲームルール名がスネークケースへ変更 |
@@ -111,9 +111,9 @@ flowchart TD
 ### 3.1 ゲーム内共有進捗GUIデータパック（Core Datapack）
 
 #### FR-DP-01: GUI起動インターフェース
-- `#minecraft:quick_actions` タグへ本データパックのエントリダイアログを登録し、全プレイヤーがゲーム内から `G` キー（Quick Actions）で直接GUIを開けるようにする。
-- 設定によりポーズ画面（`#minecraft:pause_screen_additions`）への追加もサポートする。
-- チャットコマンド `/trigger`（例: `/trigger adv_share`）を全プレイヤーに対して常時有効化し、OP権限を持たないプレイヤーでもコマンドからGUIを開けるようにする。
+- **ポーズ画面専用ボタン（標準・メイン導線）**: `#minecraft:pause_screen_additions` タグへ本データパックのエントリダイアログをデフォルトで登録し、全プレイヤーが `Esc` キーで開くポーズ画面の専用ボタンから誤爆なくGUIを起動できるようにする。
+- **チャットコマンド起動（補助導線）**: `/trigger` コマンド（例: `/trigger adv_share`）を全プレイヤーに対して常時有効化し、OP権限を持たないプレイヤーでもチャットコマンドからGUIを開けるようにする。
+- **Quick Actions キー（任意オプション・デフォルトOFF）**: `#minecraft:quick_actions` タグ（デフォルト `G` キー。プレイヤー側の操作設定で任意キーへ変更可能）への登録は、他の機能やデータパックとのキー競合を避けるためデフォルトOFFとし、Web GUI のビルド設定で必要なサーバーのみ有効化できるオプションとして提供する。
 
 #### FR-DP-02: 公式 Dialog GUI の画面構成と操作性
 すべての画面は Minecraft 公式 `/dialog` システムおよび関数マクロ（`$`）+ コマンドストレージ（`storage`）によって動的に描画し、ボタン操作はすべて `/trigger` スコアボード経由でルーティングすることで、非OPプレイヤーでもエラーなく操作可能とする。
@@ -189,7 +189,8 @@ Web GUI、CLIツール、AIスキル（`SKILL.md`）のすべてが共通して�
 2. **共有・GUI設定 (`settings`)**:
    - `L` キー全員自動付与の初期値（ON/OFF）
    - 初回達成時のサーバー通知（ON/OFF）
-   - ポーズ画面へのGUIボタン追加（ON/OFF）
+   - ポーズ画面（`#minecraft:pause_screen_additions`）へのGUIボタン追加（デフォルト ON / 切替可能）
+   - Quick Actions キー（`#minecraft:quick_actions`、`G` キー）への登録（デフォルト OFF / 任意オプション）
    - バニラ進捗カテゴリの監視有効／無効設定（Story / Nether / End / Adventure / Husbandry）
    - GUI表示言語（`ja_jp` / `en_us`）
    - 1ページあたりの表示件数（デフォルト 8 - 10）
@@ -313,6 +314,7 @@ skills/minecraft-custom-advancement/
 
 | 技術的制約 | 本プロジェクトでの解決方針 |
 | :--- | :--- |
+| バニラデータパック単体では任意キーボードキーの新規割り当てや `L` キー押下検知ができない | ポーズ画面（`Esc` キー）の公式ボタン（`#minecraft:pause_screen_additions`）を標準メイン導線とし、補助として `/trigger` を提供。`#minecraft:quick_actions`（`G` キー）はデフォルトOFFの任意オプションとする |
 | バニラデータパックに「任意進捗達成イベント」がない | バニラ・外部進捗はJSON上書きなしの分散ポーリング検知、オリジナル進捗は `rewards.function` 即時フックのハイブリッド構成とする |
 | 非OPプレイヤーは Dialog ボタンから高権限コマンドを実行できない | ボタンアクションはすべて `/trigger` スコアボードの数値設定とし、サーバー側の関数で安全に画面遷移・動的 `/dialog show` を実行する |
 | Dialog に大量の要素を詰め込むとパケット長超過で切断される | カテゴリ分割および固定件数（8 - 10件/ページ）のページネーションを必須とする |
