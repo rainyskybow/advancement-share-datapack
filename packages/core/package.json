@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test dist/tests"
+    "test": "tsc -p tsconfig.json && node ../../scripts/run-node-tests.mjs dist/tests"
   },
   "dependencies": {
     "fflate": "^0.8.3"
