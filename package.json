@@ -10,9 +10,9 @@
   ],
   "scripts": {
     "build": "npm run build -w @advancement-share/core && npm run build -w @advancement-share/cli && npm run build -w @advancement-share/web",
-    "typecheck": "npm run typecheck -w @advancement-share/core && npm run typecheck -w @advancement-share/cli && npm run typecheck -w @advancement-share/web",
+    "typecheck": "npm run build -w @advancement-share/core && npm run typecheck -w @advancement-share/cli && npm run typecheck -w @advancement-share/web",
     "test": "npm run build && npm run test -w @advancement-share/core && npm run test -w @advancement-share/cli && npm run test -w @advancement-share/web",
-    "dev:web": "npm run dev -w @advancement-share/web",
+    "dev:web": "npm run build -w @advancement-share/core && npm run dev -w @advancement-share/web",
     "cli": "node packages/cli/dist/src/cli.js"
   },
   "devDependencies": {

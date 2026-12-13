@@ -62,9 +62,9 @@ test('3. GitHub Actions ワークフロー（deploy-pages.yml / ci.yml）が正�
   assert.equal(fs.existsSync(ciPath), true);
 
   const deployYml = fs.readFileSync(deployPath, 'utf8');
-  assert.ok(deployYml.includes('actions/configure-pages@v5'));
-  assert.ok(deployYml.includes('actions/upload-pages-artifact@v3'));
-  assert.ok(deployYml.includes('actions/deploy-pages@v4'));
+  assert.ok(deployYml.includes('actions/configure-pages@v6'));
+  assert.ok(deployYml.includes('actions/upload-pages-artifact@v5'));
+  assert.ok(deployYml.includes('actions/deploy-pages@v5'));
   assert.ok(deployYml.includes('./web/dist'));
 });
 
