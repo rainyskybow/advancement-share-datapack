@@ -22,10 +22,15 @@ advancement-share-datapack/
 │   ├── requirements.md                 # 要件定義書
 │   └── architecture.md                 # 詳細設計書
 ├── packages/
-│   └── core/                           # 共通スキーマ・バリデータ・バージョンプロファイル・バニラ進捗カタログ
+│   └── core/                           # 共通コアパッケージ（@advancement-share/core）
 │       ├── schemas/advancement-project.schema.json
 │       ├── src/
-│       └── tests/
+│       │   ├── schema/                 # TypeScript型定義・厳密バリデータ
+│       │   ├── catalog/                # 1.21.6-26.4 バージョンプロファイル・公式バニラ進捗カタログ
+│       │   ├── compiler/               # Criteria 3世代トランスパイラ・オリジナル進捗JSON生成
+│       │   ├── datapack/               # Dialog GUI・ハイブリッド検知・Lキー共有同期生成エンジン
+│       │   └── zip/                    # 出力ZIPビルダー・外部データパックZIPパーサー
+│       └── tests/                      # 自動単体・結合・セキュリティ・規約テスト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -43,13 +48,26 @@ npm test
 - [要件定義書（docs/requirements.md）](./docs/requirements.md)
 - [詳細設計書（docs/architecture.md）](./docs/architecture.md)
 - [共通プロジェクトスキーマ（packages/core/schemas/advancement-project.schema.json）](./packages/core/schemas/advancement-project.schema.json)
+- [データ出典・参照リポジトリ詳細（packages/core/src/catalog/data/DATA_SOURCES.md）](./packages/core/src/catalog/data/DATA_SOURCES.md)
 - [開発ガイドライン（AGENTS.md）](./AGENTS.md)
+
+## データ出典・参照リポジトリ・権利表記
+
+本プロジェクトのデータ作成および設計において、以下のリポジトリをデータソースおよびリファレンス元として使用しています。
+
+- **バニラ進捗カタログ・バージョン仕様データ作成元**: [misode/mcmeta](https://github.com/misode/mcmeta)
+  - `1.21.6-summary` から `26.4-summary` までの `version.json` および `data/advancement/data.min.json` をもとに、[vanilla-advancements.json](./packages/core/src/catalog/data/vanilla-advancements.json) および [versions.ts](./packages/core/src/catalog/versions.ts) を作成しました。
+- **ゲーム内公式 Dialog GUI・データパック設計リファレンス元**: [rainyskybow/world-atlas-datapack](https://github.com/rainyskybow/world-atlas-datapack)
+  - ポーズ画面ランチャー、動的 Dialog 遷移設計、マクロ改行禁止規約、インライン `show_dialog` 詳細表示、プレイヤー名取得、O(1) 進捗同期パターンのベースとして参照しています。
+- **権利・非公式表記**:
+  - Minecraft のゲーム内データ、進捗ID、アイテムID、翻訳キー等の権利は Mojang AB / Microsoft に帰属します。本プロジェクトは非公式ツールであり、Mojang AB または Microsoft の公式製品・提携製品ではありません。
 
 ## プロジェクトステータス
 
 - Phase 1: 要件定義フェーズ（完了・マージ済み）
-- Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・PRレビュー待ち）
-- Phase 3 以降: コアデータパック生成エンジン、CLI・AIスキル（`SKILL.md`）、静的Web GUI を順次開発予定
+- Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・マージ済み）
+- Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・PRレビュー待ち）
+- Phase 4 以降: CLIツール・AIスキル（`SKILL.md`）、静的Web GUI（進捗ツリービジュアルエディタ）を順次開発予定
 
 ## 作業情報
 

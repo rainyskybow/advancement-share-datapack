@@ -1,6 +1,7 @@
 /**
  * Minecraft Java Edition 1.21.6 - 26.4 のバージョンプロファイル定義。
- * 数値・仕様はすべて公式 misode/mcmeta (1.21.6-summary - 26.4-summary) の実データに基づいています。
+ * データ作成元: https://github.com/misode/mcmeta (1.21.6-summary - 26.4-summary の version.json / data/advancement/data.min.json)
+ * 詳細な出典・権利表記は packages/core/src/catalog/data/DATA_SOURCES.md を参照してください。
  */
 
 import type { SupportedMinecraftVersion } from '../schema/types.js';
