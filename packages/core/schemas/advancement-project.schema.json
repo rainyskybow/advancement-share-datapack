@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/rainyskybow/advancement-share-datapack/main/packages/core/schemas/advancement-project.schema.json",
+  "title": "Advancement Share Project Schema",
+  "description": "Minecraft Java Edition (1.21.6 - 26.4) 共有進捗GUIデータパックおよびオリジナル進捗定義の共通プロジェクトスキーマ",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "pack", "settings", "customTabs", "externalPacks"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "スキーマバージョン（現行固定値: 1.0.0）"
+    },
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "namespace", "description", "targetVersion"],
+      "description": "生成されるデータパックの基本情報",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^\\r\\n]+$",
+          "description": "データパック表示名（改行不可）"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^(?!minecraft$)[a-z0-9_-]{2,32}$",
+          "description": "データパック名前空間（英小文字・数字・アンダースコア・ハイフンのみ、minecraft不可）"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]+$",
+          "description": "pack.mcmeta に記述する説明文（改行不可）"
+        },
+        "targetVersion": {
+          "type": "string",
+          "enum": [
+            "1.21.6",
+            "1.21.7",
+            "1.21.8",
+            "1.21.9",
+            "1.21.10",
+            "1.21.11",
+            "26.1",
+            "26.1.2",
+            "26.2",
+            "26.3",
+            "26.4"
+          ],
+          "description": "ビルド対象の Minecraft Java Edition バージョン"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triggerName",
+        "syncToPlayers",
+        "notifyFirstClear",
+        "enablePauseScreenButton",
+        "enableQuickActionsKey",
+        "language",
+        "pageSize",
+        "pollBatchSize",
+        "vanillaCategories"
+      ],
+      "description": "ゲーム内GUIおよび共有同期の動作設定",
+      "properties": {
+        "triggerName": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.-]{1,16}$",
+          "description": "非OPプレイヤー操作用の /trigger スコアボード目標名（最大16文字）"
+        },
+        "syncToPlayers": {
+          "type": "boolean",
+          "description": "誰かが達成した進捗を全プレイヤーのLキー進捗へ自動付与する初期設定"
+        },
+        "notifyFirstClear": {
+          "type": "boolean",
+          "description": "サーバー内初回達成時に全体チャット通知を行う初期設定"
+        },
+        "enablePauseScreenButton": {
+          "type": "boolean",
+          "description": "ポーズ画面（Esc）への専用ボタン登録（#minecraft:pause_screen_additions、既定 true）"
+        },
+        "enableQuickActionsKey": {
+          "type": "boolean",
+          "description": "Quick Actionsキー（Gキー、#minecraft:quick_actions）への登録（既定 false）"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ja_jp", "en_us"],
+          "description": "データパックGUIのラベル表示言語"
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 12,
+          "description": "カテゴリ進捗一覧の1ページあたり表示件数（4 - 12）"
+        },
+        "pollBatchSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "分散ポーリングで1tickあたりに判定する進捗件数（1 - 32）"
+        },
+        "vanillaCategories": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["story", "nether", "end", "adventure", "husbandry"],
+          "description": "バニラ進捗カテゴリごとの監視・GUI表示有効化設定",
+          "properties": {
+            "story": { "type": "boolean" },
+            "nether": { "type": "boolean" },
+            "end": { "type": "boolean" },
+            "adventure": { "type": "boolean" },
+            "husbandry": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "customTabs": {
+      "type": "array",
+      "maxItems": 32,
+      "description": "オリジナル進捗のタブ定義一覧（各タブがLキー画面の1ルート進捗タブおよびGUIの1カテゴリに対応）",
+      "items": {
+        "$ref": "#/$defs/CustomTab"
+      }
+    },
+    "externalPacks": {
+      "type": "array",
+      "maxItems": 32,
+      "description": "外部データパックZIPから取り込んだ監視対象進捗メタデータ一覧",
+      "items": {
+        "$ref": "#/$defs/ExternalPackConfig"
+      }
+    }
+  },
+  "$defs": {
+    "ResourceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "maxLength": 128,
+      "description": "名前空間付き Minecraft リソースID（例: minecraft:diamond）"
+    },
+    "ResourceTagOrId": {
+      "type": "string",
+      "pattern": "^#?[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "maxLength": 128,
+      "description": "名前空間付き Minecraft リソースIDまたはタグ（例: minecraft:diamond または #minecraft:planks）"
+    },
+    "BackgroundAssetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:(?!.*\\.png$)[a-z0-9_./-]+$",
+      "maxLength": 128,
+      "description": "ルート進捗の背景アセットID（.png 拡張子なし。例: minecraft:gui/advancements/backgrounds/adventure）"
+    },
+    "SingleLineText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[^\\r\\n]+$",
+      "description": "改行を含まない単一行テキスト"
+    },
+    "AdvancementFrame": {
+      "type": "string",
+      "enum": ["task", "goal", "challenge"],
+      "description": "進捗の枠形状（task: 四角, goal: 角丸, challenge: トゲ）"
+    },
+    "CustomTab": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "icon", "background", "nodes"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,32}$",
+          "description": "タブ固有ID（英小文字・数字・アンダースコア・ハイフン）"
+        },
+        "title": {
+          "$ref": "#/$defs/SingleLineText",
+          "description": "タブおよびルート進捗のタイトル"
+        },
+        "description": {
+          "$ref": "#/$defs/SingleLineText",
+          "description": "タブおよびルート進捗の説明文"
+        },
+        "icon": {
+          "$ref": "#/$defs/ResourceId",
+          "description": "ルート進捗のアイコンアイテムID"
+        },
+        "background": {
+          "$ref": "#/$defs/BackgroundAssetId",
+          "description": "ルート進捗の背景テクスチャアセットID（.png なし）"
+        },
+        "nodes": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "このタブに属するオリジナル進捗ノード配列",
+          "items": {
+            "$ref": "#/$defs/CustomAdvancementNode"
+          }
+        }
+      }
+    },
+    "CustomAdvancementNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "parentId",
+        "title",
+        "description",
+        "icon",
+        "frame",
+        "showToast",
+        "announceToChat",
+        "hidden",
+        "criteria",
+        "requirementMode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?!root$)[a-z0-9_-]{1,48}$",
+          "description": "タブ内で一意なノードID（root不可）"
+        },
+        "parentId": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,48}$",
+          "description": "親ノードID（タブ直下の場合は \"root\"、子ノードの場合は同一タブ内の他ノードID）"
+        },
+        "title": {
+          "$ref": "#/$defs/SingleLineText",
+          "description": "進捗タイトル（改行不可）"
+        },
+        "description": {
+          "$ref": "#/$defs/SingleLineText",
+          "description": "進捗説明文（改行不可）"
+        },
+        "icon": {
+          "$ref": "#/$defs/ResourceId",
+          "description": "進捗アイコンアイテムID"
+        },
+        "frame": {
+          "$ref": "#/$defs/AdvancementFrame"
+        },
+        "showToast": {
+          "type": "boolean",
+          "description": "達成時に右上のトーストを表示するか"
+        },
+        "announceToChat": {
+          "type": "boolean",
+          "description": "達成時にバニラチャット通知を表示するか"
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "未達成時にLキー進捗画面で非表示にするか"
+        },
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "description": "達成条件リスト（1件以上必須）",
+          "items": {
+            "$ref": "#/$defs/ConditionTemplate"
+          }
+        },
+        "requirementMode": {
+          "type": "string",
+          "enum": ["all", "any", "custom"],
+          "description": "複数条件の判定方式（all: すべて達成AND, any: いずれか達成OR, custom: requirements明示指定）"
+        },
+        "requirements": {
+          "type": "array",
+          "description": "requirementMode が custom の場合に使用する Minecraft requirements 2次元配列（外側はAND、内側はOR）",
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "rewards": {
+          "$ref": "#/$defs/AdvancementReward"
+        },
+        "editorPosition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "description": "Web GUI ツリーエディタ上の表示座標（任意）",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        }
+      }
+    },
+    "ConditionTemplate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "item"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "obtain_item" },
+            "item": { "$ref": "#/$defs/ResourceTagOrId" },
+            "minCount": { "type": "integer", "minimum": 1, "maximum": 2304 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "entity"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "kill_entity" },
+            "entity": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "biome"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "visit_biome" },
+            "biome": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "item"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "consume_item" },
+            "item": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "block"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "place_block" },
+            "block": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "toDimension"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "change_dimension" },
+            "toDimension": { "$ref": "#/$defs/ResourceId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "recipe"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "craft_recipe" },
+            "recipe": { "$ref": "#/$defs/ResourceId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "villager_trade" },
+            "item": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "breed_animal" },
+            "entity": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "tame_animal" },
+            "entity": { "$ref": "#/$defs/ResourceTagOrId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "impossible" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "kind", "trigger"],
+          "properties": {
+            "key": { "type": "string", "pattern": "^[a-z0-9_-]{1,48}$" },
+            "kind": { "const": "raw" },
+            "trigger": { "$ref": "#/$defs/ResourceId" },
+            "conditions": { "type": "object" }
+          }
+        }
+      ]
+    },
+    "AdvancementReward": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "オリジナル進捗達成時の報酬設定",
+      "properties": {
+        "experience": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "付与する経験値量"
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "付与するアイテム一覧（内部報酬関数で give 実行）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "count"],
+            "properties": {
+              "id": { "$ref": "#/$defs/ResourceId" },
+              "count": { "type": "integer", "minimum": 1, "maximum": 64 }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "達成時に実行する追加コマンド一覧（先頭スラッシュなし・改行不可）",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        }
+      }
+    },
+    "ExternalPackConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "entries"],
+      "description": "外部データパックZIPから抽出した監視対象進捗カテゴリ定義",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,32}$",
+          "description": "外部パックカテゴリID"
+        },
+        "name": {
+          "$ref": "#/$defs/SingleLineText",
+          "description": "GUI上のカテゴリ表示名"
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/ExternalAdvancementEntry"
+          }
+        }
+      }
+    },
+    "ExternalAdvancementEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["advancementId", "title", "description", "icon", "frame"],
+      "properties": {
+        "advancementId": {
+          "$ref": "#/$defs/ResourceId",
+          "description": "元の外部データパックにおける進捗リソースID"
+        },
+        "title": { "$ref": "#/$defs/SingleLineText" },
+        "titleTranslateKey": {
+          "type": "string",
+          "pattern": "^[^\\r\\n]{1,128}$"
+        },
+        "description": { "$ref": "#/$defs/SingleLineText" },
+        "descriptionTranslateKey": {
+          "type": "string",
+          "pattern": "^[^\\r\\n]{1,128}$"
+        },
+        "icon": { "$ref": "#/$defs/ResourceId" },
+        "frame": { "$ref": "#/$defs/AdvancementFrame" }
+      }
+    }
+  }
+}
