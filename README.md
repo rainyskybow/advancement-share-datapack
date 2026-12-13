@@ -12,18 +12,40 @@ Minecraft Java Edition（`1.21.6` - `26.4`）サーバー向けに、サーバ�
 
 ## クイックスタート
 
+### 方法 1: Web GUI（ブラウザ完結・GitHub Pages）
+
+ブラウザ上で進捗ツリー編集・外部ZIP取り込み・AIスキル連携・`.zip` ダウンロードをすべて完結できます。
+
+- 公開URL（GitHub Pages）: https://rainyskybow.github.io/advancement-share-datapack/
+  - 単一ファイル完結型 Web チャットAIスキル直リンク: `https://rainyskybow.github.io/advancement-share-datapack/minecraft-advancement-chat-ai.md`
+  - JSON Schema 直リンク: `https://rainyskybow.github.io/advancement-share-datapack/advancement-project.schema.json`
+  - サンプルJSON直リンク: `https://rainyskybow.github.io/advancement-share-datapack/sample-project.json`
+
+ローカルで Web GUI を起動する場合:
+```bash
+npm install
+npm run build
+npm run dev:web
+```
+
+### 方法 2: CLI でビルドする
+
 ```bash
 npm install
 npm run build
 npm run cli -- build examples/sample-project.json --out output/adv_share-26.4.zip
 ```
 
-生成された `.zip` を Minecraft サーバーの `<ワールド>/datapacks/` へ配置してサーバーを再起動すると、ポーズ画面（`Esc` キー）の「サーバー進捗一覧」ボタンや `/trigger adv_share set 1` からGUIを開けます。詳しい導入手順・操作方法・AIスキルを使ったオリジナル進捗作成手順は [使い方ガイド（docs/usage.md）](./docs/usage.md) を参照してください。
+生成された `.zip` を Minecraft サーバーの `<ワールド>/datapacks/` へ配置してサーバーを再起動すると、ポーズ画面（`Esc` キー）の「サーバー進捗一覧」ボタンや `/trigger adv_share set 1` からGUIを開けます。詳しい導入手順・操作方法・AIスキルを使ったオリジナル進捗作成手順・GitHub Pages デプロイ手順は [使い方ガイド（docs/usage.md）](./docs/usage.md) を参照してください。
 
 ## リポジトリ構成
 
 ```text
 advancement-share-datapack/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                            # PR / main 向け自動型チェック・ビルド・テスト
+│       └── deploy-pages.yml                  # GitHub Pages 自動デプロイ（Web GUI + 静的アセット）
 ├── AGENTS.md                           # 開発ガイドライン・規約
 ├── README.md                           # 本ドキュメント
 ├── package.json                        # npm workspaces モノレポ設定
@@ -51,6 +73,13 @@ advancement-share-datapack/
 │       ├── SKILL.md
 │       ├── references/                       # スキーマ・トリガー・バージョン差分リファレンス
 │       └── scripts/build-datapack.mjs        # 検証・ZIPビルドラッパースクリプト
+├── web/                                # 静的Web GUI（React 19 + Vite 8 + TypeScript）
+│   ├── vite.config.ts                  # GitHub Pages baseパス設定・静的アセット同期プラグイン
+│   ├── src/
+│   │   ├── components/                 # ツリーエディタ・ノーコード編集・外部ZIP・AI連携・ガイド
+│   │   ├── data/                       # Minecraft リソースIDプリセット辞書
+│   │   └── utils/                      # 自動整列・localStorage永続化・ダウンロード
+│   └── tests/                          # ビルド成果物・配布アセット・セキュリティ規約テスト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -90,8 +119,9 @@ npm test
 - Phase 1: 要件定義フェーズ（完了・マージ済み）
 - Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・マージ済み）
 - Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・マージ済み）
-- Phase 4: CLIツール（`packages/cli`）・Agent Skills 準拠 AI スキル（`SKILL.md`）・使い方ドキュメント（`docs/usage.md`）（完了・PRレビュー待ち）
-- Phase 5 以降: 静的Web GUI（進捗ツリービジュアルエディタ・ノーコードフォーム・外部ZIP取り込み・AI JSON連携・GitHub Pagesデプロイ）を順次開発予定
+- Phase 4: CLIツール（`packages/cli`）・Agent Skills 準拠 AI スキル・単一完結 Web チャットAIスキル・使い方ドキュメント（完了・マージ済み）
+- Phase 5: 静的Web GUI（進捗ツリービジュアルエディタ・ノーコードフォーム・外部ZIP取り込み・AI連携・ワンクリックZIP生成）および GitHub Pages 自動デプロイ設定（完了・PRレビュー待ち）
+- Phase 6: 実機 Minecraft サーバー総合検証チェックリスト・最終ドキュメント整備を予定
 
 ## 作業情報
 

@@ -143,7 +143,7 @@ OP 権限を持つプレイヤーがチャット欄で以下を実行します�
 （ここに現在のプロジェクトJSONを貼り付け）
 ```
 
-3. チャットAIが出力した `advancement-project.json` をダウンロード（またはJSONコードブロックを保存）し、CLI（または今後 Phase 5 で提供される静的Web GUI のインポート画面）へ取り込んで `.zip` を生成します。
+3. チャットAIが出力した `advancement-project.json` をダウンロード（またはJSONコードブロックをコピー）し、静的Web GUI（GitHub Pages またはローカル起動）の **「AIで作成 (単一MD)」タブ** へ貼り付けてインポートするか、CLI で `.zip` を生成します。
    ```bash
    npm run cli -- validate advancement-project.json
    npm run cli -- build advancement-project.json --out output/my-pack.zip
@@ -197,7 +197,32 @@ BlazeandCave's Advancements Pack など、他の作者が作成した進捗デ�
 
 ---
 
-## 8. トラブルシューティング（FAQ）
+## 8. 静的 Web GUI の利用および GitHub Pages 公開手順
+
+### 8.1 Web GUI でできること
+- **進捗ツリービジュアルエディタ**: ルート進捗から枝分かれするノードをドラッグ配置・自動整列・ズームしながら直感的に編集
+- **初心者向けノーコード編集**: アイテム/モブ/バイオームの日本語検索ピッカー、全12種条件テンプレート、AND/OR/custom 判定、報酬設定
+- **外部データパックZIP取り込み**: `.zip` をドラッグ＆ドロップし、必要な進捗だけをチェックボックス選択して監視対象へ統合
+- **AIスキル連携**: 単一完結スキル（`minecraft-advancement-chat-ai.md`）のダウンロード・全文コピー・プロンプト例コピー・AI出力JSONの貼り付け検証＆マージインポート
+- **ワンクリック `.zip` 生成**: ブラウザ完結で対象バージョン（`1.21.6` - `26.4`）のサーバー導入用 `.zip` をダウンロード（編集内容は `localStorage` へ自動保存）
+
+### 8.2 GitHub Pages への自動デプロイ有効化手順（初回1回のみ）
+本リポジトリには `.github/workflows/deploy-pages.yml` が組み込み済みです。以下の1手順のみで自動公開が有効になります。
+
+1. GitHub のリポジトリページで **Settings** → 左メニュー **Pages** を開きます。
+2. **Build and deployment** の **Source** を **GitHub Actions** へ変更します。
+3. `main` ブランチへマージ・プッシュ（または **Actions** タブから `Deploy Web GUI to GitHub Pages` を手動実行）すると、数分で `https://rainyskybow.github.io/advancement-share-datapack/` が公開されます。
+
+### 8.3 GitHub Pages 上で直接配信される静的ファイル
+- Web GUI 本体: `https://rainyskybow.github.io/advancement-share-datapack/`
+- WebチャットAI用 単一完結スキル: `https://rainyskybow.github.io/advancement-share-datapack/minecraft-advancement-chat-ai.md`
+- Agent Skills 版スキル定義: `https://rainyskybow.github.io/advancement-share-datapack/SKILL.md`
+- 共通プロジェクト JSON Schema: `https://rainyskybow.github.io/advancement-share-datapack/advancement-project.schema.json`
+- サンプルプロジェクト JSON: `https://rainyskybow.github.io/advancement-share-datapack/sample-project.json`
+
+---
+
+## 9. トラブルシューティング（FAQ）
 
 ### Q1. 導入したのにポーズ画面（`Esc`）にボタンが表示されない
 - 初回導入時や `launcher.json` 変更時は `/reload` だけではクライアント側へ Dialog レジストリが再同期されないことがあります。**サーバーを再起動**（シングルプレイはワールドを開き直し）してください。
