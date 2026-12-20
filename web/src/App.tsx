@@ -4,7 +4,7 @@
  * リアルタイムバリデーション、localStorage自動保存、ワンクリックZIP生成を統合します。
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   SUPPORTED_MC_VERSIONS,
   createDefaultProject,
@@ -21,6 +21,8 @@ import type {
 } from '@advancement-share/core';
 import sampleProjectRaw from '../../examples/sample-project.json';
 import { AiWorkflowView } from './components/AiWorkflowView.js';
+import { ConfirmDialog } from './components/ConfirmDialog.js';
+import type { ConfirmDialogRequest } from './components/ConfirmDialog.js';
 import { ExternalZipView } from './components/ExternalZipView.js';
 import { GuideView } from './components/GuideView.js';
 import { NodeInspector } from './components/NodeInspector.js';
@@ -39,9 +41,23 @@ import {
 
 type ActiveView = 'editor' | 'settings' | 'external' | 'ai' | 'guide';
 
+const VIEW_TITLES: Readonly<Record<ActiveView, string>> = {
+  editor: '進捗ツリーエディタ',
+  settings: '基本・共有設定',
+  external: '外部ZIP取込',
+  ai: 'AIで作成 (単一MD)',
+  guide: '導入・使い方',
+};
+
 interface BannerState {
+  id: number;
   type: 'info' | 'success' | 'error';
   text: string;
+}
+
+interface PendingConfirmState {
+  dialog: ConfirmDialogRequest;
+  onConfirm: () => void;
 }
 
 function getInitialSampleProject(): AdvancementProject {
@@ -61,7 +77,16 @@ export function App() {
   const [selectedNodeId, setSelectedNodeId] = useState<'root' | string>('root');
   const [showValidationDrawer, setShowValidationDrawer] = useState(false);
   const [banner, setBanner] = useState<BannerState | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmState | null>(null);
   const jsonUploadRef = useRef<HTMLInputElement | null>(null);
+  const bannerSeqRef = useRef(0);
+  const validationDrawerId = useId();
+  const validationTitleId = useId();
+
+  // ビュー切替時にページタイトルを同期（WCAG 2.4.2）
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[activeView]} | Advancement Share Studio`;
+  }, [activeView]);
 
   // localStorage 自動保存（デバウンス）
   useEffect(() => {
@@ -73,6 +98,8 @@ export function App() {
 
   const validation = useMemo(() => validateProject(project), [project]);
   const versionProfile = getVersionProfile(project.pack.targetVersion);
+  const hasValidationIssues = validation.errors.length > 0 || validation.warnings.length > 0;
+  const isValidationDrawerOpen = showValidationDrawer && hasValidationIssues;
 
   const safeTabIndex =
     project.customTabs.length === 0
@@ -85,7 +112,12 @@ export function App() {
   const totalExternalNodes = project.externalPacks.reduce((acc, p) => acc + p.entries.length, 0);
 
   function notify(type: BannerState['type'], text: string) {
-    setBanner({ type, text });
+    bannerSeqRef.current += 1;
+    setBanner({ id: bannerSeqRef.current, type, text });
+  }
+
+  function requestConfirm(dialog: ConfirmDialogRequest, onConfirm: () => void) {
+    setPendingConfirm({ dialog, onConfirm });
   }
 
   // タブ操作
@@ -112,11 +144,26 @@ export function App() {
 
   function handleDeleteCurrentTab() {
     if (safeTabIndex < 0 || !currentTab) return;
-    const nextTabs = project.customTabs.filter((_, idx) => idx !== safeTabIndex);
-    setProject({ ...project, customTabs: nextTabs });
-    setActiveTabIndex(Math.max(0, safeTabIndex - 1));
-    setSelectedNodeId('root');
-    notify('info', `タブ「${currentTab.title}」を削除しました。`);
+    const targetIndex = safeTabIndex;
+    const targetTitle = currentTab.title || currentTab.id;
+    const nodeCount = currentTab.nodes.length;
+    requestConfirm(
+      {
+        title: 'オリジナルタブを削除しますか？',
+        message: `タブ「${targetTitle}」（配下の進捗ノード ${nodeCount} 件を含む）を削除します。この操作は取り消せません。`,
+        confirmLabel: 'タブを削除する',
+        tone: 'danger',
+      },
+      () => {
+        setProject((prev) => ({
+          ...prev,
+          customTabs: prev.customTabs.filter((_, idx) => idx !== targetIndex),
+        }));
+        setActiveTabIndex(Math.max(0, targetIndex - 1));
+        setSelectedNodeId('root');
+        notify('info', `タブ「${targetTitle}」を削除しました。`);
+      },
+    );
   }
 
   // ノード操作
@@ -125,19 +172,19 @@ export function App() {
     const parentNode = parentId === 'root' ? null : currentTab.nodes.find((n) => n.id === parentId);
     const targetX = parentNode?.editorPosition ? parentNode.editorPosition.x + 240 : 260;
     const siblings = currentTab.nodes.filter((n) => n.parentId === parentId);
-    let targetY = parentNode?.editorPosition ? parentNode.editorPosition.y : 40;
+    let targetY = parentNode?.editorPosition ? parentNode.editorPosition.y : 24;
     if (siblings.length > 0) {
-      const maxSiblingY = Math.max(...siblings.map((s) => s.editorPosition?.y ?? 0));
-      targetY = maxSiblingY + 128;
+      const maxSiblingY = Math.max(...siblings.map((s) => s.editorPosition?.y ?? 24));
+      targetY = maxSiblingY + 144;
     }
     // 同じ列付近の他ノードとも重ならないようにY座標を自動シフト
     while (
       currentTab.nodes.some((n) => {
         const p = n.editorPosition;
-        return p && Math.abs(p.x - targetX) < 180 && Math.abs(p.y - targetY) < 96;
+        return p && Math.abs(p.x - targetX) < 180 && Math.abs(p.y - targetY) < 116;
       })
     ) {
-      targetY += 128;
+      targetY += 144;
     }
     const basePos = { x: targetX, y: targetY };
 
@@ -186,7 +233,7 @@ export function App() {
       currentTab.nodes.map((n) => n.id),
     );
     const copyNode: CustomAdvancementNode = {
-      ...(JSON.parse(JSON.stringify(src)) as CustomAdvancementNode),
+      ...structuredClone(src),
       id: copyId,
       title: `${src.title} (複製)`,
       editorPosition: src.editorPosition
@@ -301,6 +348,10 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a href="#main-workspace" className="skip-link visually-hidden">
+        メインコンテンツへスキップ
+      </a>
+
       {/* トップバー */}
       <header className="topbar">
         <div className="topbar-brand">
@@ -340,7 +391,15 @@ export function App() {
           <button
             type="button"
             className={`status-chip ${!validation.valid ? 'error' : validation.warnings.length > 0 ? 'warn' : 'ok'}`}
-            onClick={() => setShowValidationDrawer((v) => !v)}
+            aria-expanded={isValidationDrawerOpen}
+            aria-controls={hasValidationIssues ? validationDrawerId : undefined}
+            onClick={() => {
+              if (!hasValidationIssues) {
+                notify('info', 'バリデーションエラーおよび警告はありません。そのままデータパックを生成できます。');
+                return;
+              }
+              setShowValidationDrawer((v) => !v);
+            }}
           >
             {!validation.valid
               ? `エラー ${validation.errors.length}件`
@@ -352,12 +411,22 @@ export function App() {
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => {
-              setProject(getInitialSampleProject());
-              setActiveTabIndex(0);
-              setSelectedNodeId('root');
-              notify('info', 'サンプルプロジェクトを読み込みました。');
-            }}
+            onClick={() =>
+              requestConfirm(
+                {
+                  title: 'サンプルプロジェクトを読み込みますか？',
+                  message: '現在の編集内容はサンプルプロジェクトで上書きされます。必要に応じて先に「JSON保存」でバックアップしてください。',
+                  confirmLabel: 'サンプルを読み込む',
+                  tone: 'primary',
+                },
+                () => {
+                  setProject(getInitialSampleProject());
+                  setActiveTabIndex(0);
+                  setSelectedNodeId('root');
+                  notify('info', 'サンプルプロジェクトを読み込みました。');
+                },
+              )
+            }
           >
             サンプル読込
           </button>
@@ -365,12 +434,22 @@ export function App() {
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => {
-              setProject(createDefaultProject(project.pack.targetVersion));
-              setActiveTabIndex(0);
-              setSelectedNodeId('root');
-              notify('info', 'プロジェクトを初期状態へリセットしました。');
-            }}
+            onClick={() =>
+              requestConfirm(
+                {
+                  title: 'プロジェクトを新規初期化しますか？',
+                  message: '作成したオリジナル進捗タブ・外部パック・各種設定がすべて初期状態へリセットされます。この操作は取り消せません。',
+                  confirmLabel: '初期化する',
+                  tone: 'danger',
+                },
+                () => {
+                  setProject(createDefaultProject(project.pack.targetVersion));
+                  setActiveTabIndex(0);
+                  setSelectedNodeId('root');
+                  notify('info', 'プロジェクトを初期状態へリセットしました。');
+                },
+              )
+            }
           >
             新規初期化
           </button>
@@ -390,7 +469,7 @@ export function App() {
             ref={jsonUploadRef}
             type="file"
             accept=".json,application/json"
-            style={{ display: 'none' }}
+            hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void handleImportJsonFile(f);
@@ -404,11 +483,12 @@ export function App() {
         </div>
       </header>
 
-      {/* ナビゲーションタブ */}
-      <nav className="nav-tabs" aria-label="ワークスペース切替">
+      {/* ナビゲーション */}
+      <nav className="nav-tabs" aria-label="ワークスペース">
         <button
           type="button"
-          className={`nav-tab${activeView === 'editor' ? ' active' : ''}`}
+          className="nav-tab"
+          aria-current={activeView === 'editor' ? 'page' : undefined}
           onClick={() => setActiveView('editor')}
         >
           進捗ツリーエディタ
@@ -416,14 +496,16 @@ export function App() {
         </button>
         <button
           type="button"
-          className={`nav-tab${activeView === 'settings' ? ' active' : ''}`}
+          className="nav-tab"
+          aria-current={activeView === 'settings' ? 'page' : undefined}
           onClick={() => setActiveView('settings')}
         >
           基本・共有設定
         </button>
         <button
           type="button"
-          className={`nav-tab${activeView === 'external' ? ' active' : ''}`}
+          className="nav-tab"
+          aria-current={activeView === 'external' ? 'page' : undefined}
           onClick={() => setActiveView('external')}
         >
           外部ZIP取込
@@ -431,49 +513,45 @@ export function App() {
         </button>
         <button
           type="button"
-          className={`nav-tab${activeView === 'ai' ? ' active' : ''}`}
+          className="nav-tab"
+          aria-current={activeView === 'ai' ? 'page' : undefined}
           onClick={() => setActiveView('ai')}
         >
           AIで作成 (単一MD)
         </button>
         <button
           type="button"
-          className={`nav-tab${activeView === 'guide' ? ' active' : ''}`}
+          className="nav-tab"
+          aria-current={activeView === 'guide' ? 'page' : undefined}
           onClick={() => setActiveView('guide')}
         >
           導入・使い方
         </button>
       </nav>
 
-      {/* 通知バナー */}
-      {banner ? (
-        <div className={`toast-banner ${banner.type}`} role="status">
-          <span>{banner.text}</span>
-          <button type="button" className="btn btn-sm" onClick={() => setBanner(null)}>
-            閉じる
-          </button>
-        </div>
-      ) : null}
-
       {/* バリデーションエラー・警告ドロワー */}
-      {showValidationDrawer && (validation.errors.length > 0 || validation.warnings.length > 0) ? (
-        <div className="validation-drawer">
+      {isValidationDrawerOpen ? (
+        <section
+          id={validationDrawerId}
+          className="validation-drawer"
+          aria-labelledby={validationTitleId}
+        >
           <div className="validation-drawer-header">
-            <span>
+            <h2 id={validationTitleId} className="validation-drawer-title">
               検証レポート: エラー {validation.errors.length}件 / 警告 {validation.warnings.length}件
-            </span>
+            </h2>
             <button type="button" className="btn btn-sm" onClick={() => setShowValidationDrawer(false)}>
               閉じる
             </button>
           </div>
           <ul className="validation-list">
             {[...validation.errors, ...validation.warnings].map((issue, idx) => (
-              <li key={idx} className="validation-item">
+              <li key={`${issue.code}-${issue.path}-${idx}`} className="validation-item">
                 <div>
                   <span className={`validation-code${issue.severity === 'warning' ? ' warn' : ''}`}>
                     {issue.code}
                   </span>
-                  <span className="mono">{issue.path}</span>: {issue.message}
+                  <code className="mono">{issue.path}</code>: {issue.message}
                 </div>
                 <button
                   type="button"
@@ -481,15 +559,16 @@ export function App() {
                   onClick={() => handleJumpToIssue(issue)}
                 >
                   該当箇所へ移動
+                  <span className="visually-hidden">（{issue.path}）</span>
                 </button>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
 
       {/* メインコンテンツ */}
-      <main className="main-workspace">
+      <main id="main-workspace" className="main-workspace" tabIndex={-1}>
         {activeView === 'editor' ? (
           <div className="editor-layout">
             {/* 左サイドバー: タブ一覧 */}
@@ -503,7 +582,7 @@ export function App() {
 
               {project.customTabs.length === 0 ? (
                 <div className="empty-state">
-                  <p style={{ margin: '0 0 10px' }}>オリジナル進捗タブがありません。</p>
+                  <p className="empty-state-message">オリジナル進捗タブがありません。</p>
                   <button type="button" className="btn btn-sm btn-primary" onClick={handleAddTab}>
                     + 最初のタブを作成
                   </button>
@@ -514,7 +593,8 @@ export function App() {
                     <button
                       key={`${tab.id}-${idx}`}
                       type="button"
-                      className={`tab-card${idx === safeTabIndex ? ' active' : ''}`}
+                      className="tab-card"
+                      aria-current={idx === safeTabIndex ? 'true' : undefined}
                       onClick={() => {
                         setActiveTabIndex(idx);
                         setSelectedNodeId('root');
@@ -531,11 +611,11 @@ export function App() {
                 </div>
               )}
 
-              <div className="form-section" style={{ marginTop: 'auto' }}>
+              <div className="form-section sidebar-hint-section">
                 <h3 className="form-section-title">クイック案内</h3>
-                <div className="field-hint">
-                  キャンバス上のノードをドラッグして配置を調整でき、クリックすると右パネルでノーコード編集できます。自然言語で一括作成したい場合は上部タブ「AIで作成 (単一MD)」をご利用ください。
-                </div>
+                <p className="field-hint">
+                  キャンバス上のノードはドラッグまたは矢印キーで配置を調整でき、選択すると右パネルでノーコード編集できます。自然言語で一括作成したい場合は上部メニュー「AIで作成 (単一MD)」をご利用ください。
+                </p>
               </div>
             </aside>
 
@@ -552,13 +632,13 @@ export function App() {
                 onAutoLayout={handleAutoLayout}
               />
             ) : (
-              <section className="canvas-pane" style={{ alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-                <div className="empty-state" style={{ maxWidth: '460px' }}>
-                  <h2 style={{ marginTop: 0 }}>オリジナル進捗を作成してみましょう</h2>
+              <section className="canvas-pane canvas-pane-empty">
+                <div className="empty-state empty-state-card">
+                  <h2 className="empty-state-heading">オリジナル進捗を作成してみましょう</h2>
                   <p>
                     バニラ進捗の共有GUIだけで使う場合はこのまま右上の「データパック (.zip) を生成」を押すだけで完成します。オリジナル進捗を追加するには左の「+ タブ追加」または「AIで作成 (単一MD)」をご利用ください。
                   </p>
-                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '14px' }}>
+                  <div className="empty-state-actions">
                     <button type="button" className="btn btn-primary" onClick={handleAddTab}>
                       + オリジナルタブを追加
                     </button>
@@ -583,7 +663,7 @@ export function App() {
                 onDeleteNode={handleDeleteNode}
               />
             ) : (
-              <aside className="inspector-pane">
+              <aside className="inspector-pane" aria-label="進捗編集インスペクタ">
                 <div className="empty-state">タブを作成するとここで編集できます。</div>
               </aside>
             )}
@@ -595,7 +675,12 @@ export function App() {
         ) : null}
 
         {activeView === 'external' ? (
-          <ExternalZipView project={project} onChange={setProject} onNotify={notify} />
+          <ExternalZipView
+            project={project}
+            onChange={setProject}
+            onNotify={notify}
+            onRequestConfirm={requestConfirm}
+          />
         ) : null}
 
         {activeView === 'ai' ? (
@@ -621,6 +706,38 @@ export function App() {
           <GuideView project={project} onNotify={notify} />
         ) : null}
       </main>
+
+      {/* 常時マウントの通知リージョン（CLS回避のためフローティング表示、モーダル表示中は非表示） */}
+      <div className="toast-region" role="region" aria-label="通知">
+        <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+          {banner && banner.type !== 'error' ? banner.text : ''}
+        </div>
+        <div className="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true">
+          {banner && banner.type === 'error' ? banner.text : ''}
+        </div>
+        {banner && !pendingConfirm ? (
+          <div key={banner.id} className={`toast-banner ${banner.type}`}>
+            <span className="toast-badge" aria-hidden="true">
+              {banner.type === 'error' ? 'ERROR' : banner.type === 'success' ? 'OK' : 'INFO'}
+            </span>
+            <span className="toast-text">{banner.text}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setBanner(null)}>
+              閉じる
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {/* 破壊的操作向けネイティブ確認ダイアログ */}
+      <ConfirmDialog
+        request={pendingConfirm?.dialog ?? null}
+        onConfirm={() => {
+          const action = pendingConfirm?.onConfirm;
+          setPendingConfirm(null);
+          action?.();
+        }}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </div>
   );
 }
