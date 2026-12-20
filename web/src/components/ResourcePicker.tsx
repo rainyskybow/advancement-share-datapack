@@ -13,6 +13,7 @@ interface ResourcePickerProps {
   presets: readonly ResourcePreset[];
   placeholder?: string;
   hint?: string;
+  required?: boolean;
 }
 
 export function ResourcePicker({
@@ -22,21 +23,32 @@ export function ResourcePicker({
   presets,
   placeholder,
   hint,
+  required = false,
 }: ResourcePickerProps) {
+  const inputId = useId();
   const listId = useId();
+  const hintId = useId();
   const matchedPreset = presets.find((p) => p.id === value);
 
   return (
     <div className="field">
-      <label>
+      <label htmlFor={inputId}>
         {label}
         {matchedPreset ? ` (${matchedPreset.label})` : ''}
+        {required ? <span className="required-mark" aria-hidden="true"> *</span> : null}
       </label>
       <input
+        id={inputId}
         type="text"
         list={listId}
         value={value}
         placeholder={placeholder}
+        required={required}
+        maxLength={128}
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        aria-describedby={hint ? hintId : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
       <datalist id={listId}>
@@ -46,7 +58,11 @@ export function ResourcePicker({
           </option>
         ))}
       </datalist>
-      {hint ? <span className="field-hint">{hint}</span> : null}
+      {hint ? (
+        <span id={hintId} className="field-hint">
+          {hint}
+        </span>
+      ) : null}
     </div>
   );
 }

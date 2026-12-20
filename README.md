@@ -76,7 +76,7 @@ advancement-share-datapack/
 ├── web/                                # 静的Web GUI（React 19 + Vite 8 + TypeScript）
 │   ├── vite.config.ts                  # GitHub Pages baseパス設定・静的アセット同期プラグイン
 │   ├── src/
-│   │   ├── components/                 # ツリーエディタ・ノーコード編集・外部ZIP・AI連携・ガイド
+│   │   ├── components/                 # ツリーエディタ・ノーコード編集・確認モーダル・外部ZIP・AI連携・ガイド
 │   │   ├── data/                       # Minecraft リソースIDプリセット辞書
 │   │   └── utils/                      # 自動整列・localStorage永続化・ダウンロード
 │   └── tests/                          # ビルド成果物・配布アセット・セキュリティ規約テスト
@@ -120,7 +120,7 @@ npm test
 - Phase 2: 詳細設計・共通プロジェクトスキーマ・バージョンプロファイル・公式バニラ進捗カタログ整備（完了・マージ済み）
 - Phase 3: 出典明記・Criteria 3世代トランスパイラ・コアデータパック生成エンジン・ZIP入出力および自動整合性テスト（完了・マージ済み）
 - Phase 4: CLIツール（`packages/cli`）・Agent Skills 準拠 AI スキル・単一完結 Web チャットAIスキル・使い方ドキュメント（完了・マージ済み）
-- Phase 5: 静的Web GUI（進捗ツリービジュアルエディタ・ノーコードフォーム・外部ZIP取り込み・AI連携・ワンクリックZIP生成）および GitHub Pages 自動デプロイ設定（完了・PRレビュー待ち）
+- Phase 5: 静的Web GUI（進捗ツリービジュアルエディタ・ノーコードフォーム・外部ZIP取り込み・AI連携・ワンクリックZIP生成・アクセシビリティ/モダンWeb対応）および GitHub Pages 自動デプロイ設定（完了・マージ済み）
 - Phase 6: 実機 Minecraft サーバー総合検証チェックリスト・最終ドキュメント整備を予定
 
 ## 作業情報

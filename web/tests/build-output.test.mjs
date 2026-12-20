@@ -87,3 +87,82 @@ test('4. web/src に XSS リスク（dangerouslySetInnerHTML）および絵文�
     );
   }
 });
+
+test('5. Modern Web Guidance 準拠（color-scheme・structuredClone・A11y・ネイティブdialog・フォールバック）が維持されていること', () => {
+  const indexHtml = fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8');
+  assert.ok(
+    indexHtml.includes('<meta name="color-scheme" content="dark"'),
+    'web/index.html に <meta name="color-scheme" content="dark"> が必要です',
+  );
+  assert.ok(
+    indexHtml.includes('<meta name="referrer" content="strict-origin-when-cross-origin"'),
+    'web/index.html に referrer ポリシー設定が必要です',
+  );
+
+  const cssRaw = fs.readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8');
+  const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(css.includes('color-scheme: dark;'), 'app.css の :root に color-scheme: dark が必要です');
+  assert.ok(css.includes(':focus-visible'), 'app.css に :focus-visible フォーカスリング定義が必要です');
+
+  const focusRules = [...css.matchAll(/:focus-visible[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  assert.ok(
+    focusRules.some((rule) => /outline:\s*3px solid var\(--focus-ring\)/.test(rule)),
+    '通常モードの :focus-visible に var(--focus-ring) を使った 3px の outline 定義が必要です',
+  );
+  assert.ok(
+    focusRules.every((rule) => !/outline:\s*none/.test(rule)),
+    ':focus-visible の outline を none で上書きしてはいけません',
+  );
+
+  assert.ok(css.includes('@media (forced-colors: active)'), 'app.css に Forced Colors Mode 対応が必要です');
+  assert.ok(
+    css.includes('@media (prefers-reduced-motion: no-preference)'),
+    'app.css に prefers-reduced-motion 配慮が必要です',
+  );
+  assert.ok(
+    css.includes('@supports not (scrollbar-color: auto)'),
+    'app.css に scrollbar-color 非対応ブラウザ向けフォールバックが必要です',
+  );
+  assert.ok(css.includes('overscroll-behavior: contain;'), 'app.css にモーダル背面スクロール防止が必要です');
+  assert.ok(css.includes('100dvh'), 'app.css に動的ビューポート単位 (100dvh) が必要です');
+  assert.ok(css.includes('@container (width < 560px)'), 'app.css にコンテナクエリによるテーブル適応が必要です');
+  assert.equal(
+    /\.data-table[^{]*\bthead\b[^{]*\{[^}]*(?:display\s*:\s*none|visibility\s*:\s*hidden)/.test(css),
+    false,
+    '狭幅テーブルで thead を display: none や visibility: hidden にして支援技術から除外してはいけません',
+  );
+
+  const nodeInspectorTsx = fs
+    .readFileSync(path.join(WEB_DIR, 'src/components/NodeInspector.tsx'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '');
+  const inputChunks = nodeInspectorTsx.split(/<input\b/).slice(1);
+  for (const fieldKey of ['tab-title', 'tab-desc', 'node-title', 'node-desc']) {
+    const fieldChunk = inputChunks
+      .map((chunk) => chunk.split('</div>')[0] ?? '')
+      .find((chunk) => chunk.includes(`id={fid('${fieldKey}')}`));
+    assert.ok(fieldChunk, `NodeInspector.tsx に ${fieldKey} の input が見つかりません`);
+    assert.ok(
+      /\bmaxLength=\{160\}/.test(fieldChunk),
+      `NodeInspector.tsx の ${fieldKey} 入力欄は validator.ts に合わせ maxLength={160} である必要があります`,
+    );
+  }
+
+  const srcFiles = walkFiles(path.join(WEB_DIR, 'src'));
+  for (const file of srcFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.equal(
+      content.includes('JSON.parse(JSON.stringify('),
+      false,
+      `${path.relative(REPO_ROOT, file)}: JSON.parse(JSON.stringify(...)) ではなく structuredClone() を使用してください`,
+    );
+  }
+
+  const confirmDialogTsx = fs.readFileSync(path.join(WEB_DIR, 'src/components/ConfirmDialog.tsx'), 'utf8');
+  assert.ok(confirmDialogTsx.includes('<dialog'), 'ConfirmDialog.tsx はネイティブ <dialog> を使用する必要があります');
+  assert.ok(confirmDialogTsx.includes('showModal()'), 'ConfirmDialog.tsx は showModal() でモーダル表示する必要があります');
+  assert.ok(
+    confirmDialogTsx.includes("'closedBy' in HTMLDialogElement.prototype"),
+    'ConfirmDialog.tsx は closedby 未対応ブラウザ向けフォールバックを備える必要があります',
+  );
+});

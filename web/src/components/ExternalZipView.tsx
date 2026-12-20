@@ -3,7 +3,7 @@
  * チェックボックスで取捨選択してプロジェクトの監視対象へ統合する画面。
  */
 
-import { useRef, useState } from 'react';
+import { useDeferredValue, useId, useRef, useState } from 'react';
 import type { DragEvent as ReactDragEvent } from 'react';
 import {
   ExternalZipError,
@@ -16,20 +16,30 @@ import type {
   ParsedExternalPackResult,
 } from '@advancement-share/core';
 import { generateUniqueId } from '../utils/project-helpers.js';
+import type { ConfirmDialogRequest } from './ConfirmDialog.js';
 
 interface ExternalZipViewProps {
   project: AdvancementProject;
   onChange: (next: AdvancementProject) => void;
   onNotify: (type: 'info' | 'success' | 'error', text: string) => void;
+  onRequestConfirm: (dialog: ConfirmDialogRequest, onConfirm: () => void) => void;
 }
 
-export function ExternalZipView({ project, onChange, onNotify }: ExternalZipViewProps) {
+export function ExternalZipView({
+  project,
+  onChange,
+  onNotify,
+  onRequestConfirm,
+}: ExternalZipViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [parsed, setParsed] = useState<ParsedExternalPackResult | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
   const [errorText, setErrorText] = useState('');
+  const deferredQuery = useDeferredValue(searchQuery);
+  const searchInputId = useId();
+  const tableCaptionId = useId();
 
   async function processFile(file: File) {
     setErrorText('');
@@ -60,7 +70,7 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
     }
   }
 
-  function handleDrop(e: ReactDragEvent<HTMLDivElement>) {
+  function handleDrop(e: ReactDragEvent<HTMLButtonElement>) {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files[0];
@@ -128,15 +138,25 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
     onNotify('success', `${addedPacks.length}カテゴリ / ${addedEntryCount}件の外部進捗をプロジェクトへ統合しました。`);
   }
 
-  function handleDeleteExternalPack(packId: string) {
-    onChange({
-      ...project,
-      externalPacks: project.externalPacks.filter((p) => p.id !== packId),
-    });
-    onNotify('info', `外部パック (${packId}) を削除しました。`);
+  function handleDeleteExternalPack(pack: ExternalPackConfig) {
+    onRequestConfirm(
+      {
+        title: '統合済みの外部パックを削除しますか？',
+        message: `外部パック「${pack.name}」（ID: ${pack.id} / ${pack.entries.length}件）を監視対象から削除します。`,
+        confirmLabel: '削除する',
+        tone: 'danger',
+      },
+      () => {
+        onChange({
+          ...project,
+          externalPacks: project.externalPacks.filter((p) => p.id !== pack.id),
+        });
+        onNotify('info', `外部パック (${pack.id}) を削除しました。`);
+      },
+    );
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = deferredQuery.trim().toLowerCase();
 
   return (
     <div className="page-scroll">
@@ -144,17 +164,13 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
         <section className="panel">
           <h2>外部データパック（.zip）の取り込み</h2>
           <p>
-            他の作者が作成した進捗データパック（BlazeandCave&apos;s 等）の <span className="mono">.zip</span> ファイルを読み込み、本データパックのサーバー進捗GUI監視対象へ追加できます。解析はすべてブラウザ内で完結し、ファイルは外部送信されません。
+            他の作者が作成した進捗データパック（BlazeandCave&apos;s 等）の <code className="mono">.zip</code> ファイルを読み込み、本データパックのサーバー進捗GUI監視対象へ追加できます。解析はすべてブラウザ内で完結し、ファイルは外部送信されません。
           </p>
 
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             className={`dropzone${dragging ? ' dragging' : ''}`}
             onClick={() => fileInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
-            }}
             onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
@@ -162,43 +178,43 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
           >
-            <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '6px' }}>
+            <span className="dropzone-title">
               ここに外部データパック (.zip) をドラッグ＆ドロップ、またはクリックして選択
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            </span>
+            <span className="dropzone-subtitle">
               最大 20MB / パストラバーサル・ZIPボム対策内蔵 / recipes および display なし内部進捗は自動除外
-            </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".zip,application/zip"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void processFile(file);
-                }
-                e.target.value = '';
-              }}
-            />
-          </div>
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                void processFile(file);
+              }
+              e.target.value = '';
+            }}
+          />
 
           {errorText ? (
-            <div className="toast-banner error" style={{ borderRadius: '8px' }}>
+            <div className="inline-alert error" role="alert">
               <span>{errorText}</span>
             </div>
           ) : null}
 
           {parsed ? (
             <div className="form-section">
-              <div className="pane-header" style={{ flexWrap: 'wrap' }}>
+              <div className="pane-header pane-header-wrap">
                 <div>
                   <strong>抽出結果: {parsed.packs.length}カテゴリ / {parsed.extractedCount}件</strong>
-                  <span style={{ marginLeft: '10px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  <span className="result-meta">
                     (除外: {parsed.skippedCount}件 / 選択中: {selectedIds.size}件)
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <div className="inline-actions inline-actions-wrap">
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -225,7 +241,7 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
               </div>
 
               {parsed.warnings.length > 0 ? (
-                <div className="toast-banner info" style={{ borderRadius: '6px' }}>
+                <div className="inline-alert info" role="status">
                   <div>
                     {parsed.warnings.map((w, idx) => (
                       <div key={idx}>[警告] {w}</div>
@@ -234,24 +250,37 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
                 </div>
               ) : null}
 
-              <div className="field">
+              <search className="field">
+                <label htmlFor={searchInputId}>進捗IDまたはタイトルで絞り込み</label>
                 <input
-                  type="text"
-                  placeholder="進捗IDやタイトルで絞り込み..."
+                  id={searchInputId}
+                  type="search"
+                  placeholder="例: minecraft:adventure または タイトル"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              </div>
+              </search>
 
-              <div style={{ maxHeight: '320px', overflowY: 'auto', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}>
+              <div
+                className="table-wrapper table-wrapper-md"
+                tabIndex={0}
+                role="region"
+                aria-labelledby={tableCaptionId}
+              >
                 <table className="data-table">
+                  <caption id={tableCaptionId} className="visually-hidden">
+                    抽出された外部データパック進捗一覧（全 {parsed.extractedCount} 件）
+                  </caption>
                   <thead>
                     <tr>
-                      <th style={{ width: '40px' }}>選択</th>
-                      <th>タイトル</th>
-                      <th>進捗リソースID</th>
-                      <th>アイコン</th>
-                      <th>種別</th>
+                      <th scope="col" className="col-check">選択</th>
+                      <th scope="col">タイトル</th>
+                      <th scope="col">進捗リソースID</th>
+                      <th scope="col">アイコン</th>
+                      <th scope="col">種別</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -266,17 +295,19 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
                         })
                         .map((entry) => (
                           <tr key={entry.advancementId}>
-                            <td>
+                            <td data-label="選択">
                               <input
                                 type="checkbox"
+                                className="table-checkbox"
                                 checked={selectedIds.has(entry.advancementId)}
+                                aria-label={`${entry.title} (${entry.advancementId}) を選択`}
                                 onChange={() => toggleEntry(entry.advancementId)}
                               />
                             </td>
-                            <td>{entry.title}</td>
-                            <td className="mono">{entry.advancementId}</td>
-                            <td className="mono">{entry.icon}</td>
-                            <td>{entry.frame}</td>
+                            <td data-label="タイトル">{entry.title}</td>
+                            <td className="mono" data-label="進捗リソースID">{entry.advancementId}</td>
+                            <td className="mono" data-label="アイコン">{entry.icon}</td>
+                            <td data-label="種別">{entry.frame}</td>
                           </tr>
                         )),
                     )}
@@ -292,25 +323,26 @@ export function ExternalZipView({ project, onChange, onNotify }: ExternalZipView
           <h2>統合済みの外部パック ({project.externalPacks.length}カテゴリ)</h2>
           {project.externalPacks.length === 0 ? (
             <div className="empty-state">
-              まだ外部データパックは取り込まれていません。上のエリアから <span className="mono">.zip</span> を読み込むとここに表示されます。
+              まだ外部データパックは取り込まれていません。上のエリアから <code className="mono">.zip</code> を読み込むとここに表示されます。
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="stack-list">
               {project.externalPacks.map((ext) => (
                 <div key={ext.id} className="condition-card">
                   <div className="pane-header">
                     <div>
                       <strong>{ext.name}</strong>
-                      <span className="mono" style={{ marginLeft: '8px', color: 'var(--text-secondary)' }}>
+                      <span className="mono result-meta">
                         id: {ext.id} ({ext.entries.length}件)
                       </span>
                     </div>
                     <button
                       type="button"
                       className="btn btn-sm btn-danger"
-                      onClick={() => handleDeleteExternalPack(ext.id)}
+                      onClick={() => handleDeleteExternalPack(ext)}
                     >
                       削除
+                      <span className="visually-hidden">（外部パック {ext.name}）</span>
                     </button>
                   </div>
                 </div>

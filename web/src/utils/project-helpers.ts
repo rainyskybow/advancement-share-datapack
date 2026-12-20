@@ -76,15 +76,16 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
   let leafRow = 0;
 
   const colSpacing = 240;
-  const rowSpacing = 128;
+  const rowSpacing = 144;
+  const startY = 24;
 
   function placeSubtree(node: CustomAdvancementNode, depth: number): number {
-    if (visited.has(node.id)) return leafRow * rowSpacing;
+    if (visited.has(node.id)) return startY + leafRow * rowSpacing;
     visited.add(node.id);
 
     const children = (childrenMap.get(node.id) ?? []).filter((c) => !visited.has(c.id));
     if (children.length === 0) {
-      const y = leafRow * rowSpacing;
+      const y = startY + leafRow * rowSpacing;
       leafRow += 1;
       positions.set(node.id, { x: depth * colSpacing, y });
       return y;
@@ -188,10 +189,10 @@ export function createEmptyNode(
 }
 
 /**
- * ディープクローン済みデフォルトプロジェクトを返します。
+ * ディープクローン済みプロジェクトを返します。
  */
 export function cloneProject(project: AdvancementProject): AdvancementProject {
-  return JSON.parse(JSON.stringify(project)) as AdvancementProject;
+  return structuredClone(project);
 }
 
 export { createDefaultProject };
