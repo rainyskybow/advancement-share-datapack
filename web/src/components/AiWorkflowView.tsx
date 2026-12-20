@@ -4,11 +4,12 @@
  * プロンプト例のコピー、およびAI出力JSONの自動抽出・検証・新規/マージインポートを提供します。
  */
 
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { validateProject } from '@advancement-share/core';
 import type { AdvancementProject, ValidationResult } from '@advancement-share/core';
 import standaloneSkillMd from '../../../skills/minecraft-advancement-chat-ai.md?raw';
 import { autoLayoutTabNodes, generateUniqueId, triggerFileDownload } from '../utils/project-helpers.js';
+import { CopyButton } from './CopyButton.js';
 
 interface AiWorkflowViewProps {
   project: AdvancementProject;
@@ -52,15 +53,9 @@ export function AiWorkflowView({
   const [parseError, setParseError] = useState('');
   const [parsedProject, setParsedProject] = useState<AdvancementProject | null>(null);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
-
-  async function copyText(text: string, label: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      onNotify('success', `${label}をクリップボードへコピーしました。`);
-    } catch {
-      onNotify('error', 'クリップボードへのコピーに失敗しました。ダウンロードをご利用ください。');
-    }
-  }
+  const jsonFileRef = useRef<HTMLInputElement | null>(null);
+  const jsonInputId = useId();
+  const jsonErrId = useId();
 
   function handleInspectInput(raw: string) {
     setAiJsonInput(raw);
@@ -125,7 +120,10 @@ export function AiWorkflowView({
     );
   }
 
-  const appendPrompt = `添付した minecraft-advancement-chat-ai.md のルールに従い、以下の既存プロジェクトJSONの customTabs へ新しいオリジナル進捗タブを追記した完全な advancement-project.json を出力してください。\n\n追加したい内容:\n（ここに作りたい進捗を日本語で書いてください）\n\n既存のプロジェクトJSON:\n${JSON.stringify(project, null, 2)}`;
+  const buildAppendPrompt = () =>
+    `添付した minecraft-advancement-chat-ai.md のルールに従い、以下の既存プロジェクトJSONの customTabs へ新しいオリジナル進捗タブを追記した完全な advancement-project.json を出力してください。\n\n追加したい内容:\n（ここに作りたい進捗を日本語で書いてください）\n\n既存のプロジェクトJSON:\n${JSON.stringify(project, null, 2)}`;
+
+  const hasInvalidJson = Boolean(parseError || (validation && !validation.valid));
 
   return (
     <div className="page-scroll">
@@ -137,7 +135,7 @@ export function AiWorkflowView({
             <p>
               ChatGPT / Claude / Gemini などの Web チャットAI へ <strong>この1ファイルだけを添付</strong> して作りたい進捗を伝えるだけで、インポート可能な JSON を生成できます。
             </p>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="inline-actions inline-actions-wrap">
               <button
                 type="button"
                 className="btn btn-primary"
@@ -152,17 +150,24 @@ export function AiWorkflowView({
               >
                 minecraft-advancement-chat-ai.md をダウンロード
               </button>
-              <button
-                type="button"
+              <CopyButton
+                text={standaloneSkillMd}
+                label="全文をコピー"
+                targetName="単一完結スキル markdown"
                 className="btn btn-accent"
-                onClick={() => void copyText(standaloneSkillMd, '単一完結スキル全文')}
-              >
-                全文をコピー
-              </button>
+                onResult={(ok) =>
+                  onNotify(
+                    ok ? 'success' : 'error',
+                    ok
+                      ? '単一完結スキル全文をクリップボードへコピーしました。'
+                      : 'クリップボードへのコピーに失敗しました。ダウンロードをご利用ください。',
+                  )
+                }
+              />
             </div>
             <div className="field-hint">
               直リンク（GitHub Pages 配信ファイル）:{' '}
-              <a className="link-anchor" href="./minecraft-advancement-chat-ai.md" target="_blank" rel="noreferrer">
+              <a className="link-anchor" href="./minecraft-advancement-chat-ai.md" target="_blank" rel="noopener noreferrer">
                 ./minecraft-advancement-chat-ai.md
               </a>
             </div>
@@ -172,24 +177,43 @@ export function AiWorkflowView({
           <section className="panel">
             <h2>ステップ 2: チャットAIへ依頼プロンプトを送る</h2>
             <p>
-              ダウンロードした <span className="mono">.md</span> ファイルをチャットAIへ添付し、以下のテンプレートを参考に作りたい進捗を日本語で伝えてください。
+              ダウンロードした <code className="mono">.md</code> ファイルをチャットAIへ添付し、以下のテンプレートを参考に作りたい進捗を日本語で伝えてください。
             </p>
-            <pre className="code-block">{SAMPLE_PROMPT}</pre>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
+            <pre
+              className="code-block"
+              role="region"
+              aria-label="チャットAI向け依頼プロンプト例"
+              tabIndex={0}
+            >
+              <code>{SAMPLE_PROMPT}</code>
+            </pre>
+            <div className="inline-actions inline-actions-wrap">
+              <CopyButton
+                text={SAMPLE_PROMPT}
+                label="新規作成プロンプト例をコピー"
                 className="btn btn-sm btn-accent"
-                onClick={() => void copyText(SAMPLE_PROMPT, '新規作成用プロンプト例')}
-              >
-                新規作成プロンプト例をコピー
-              </button>
-              <button
-                type="button"
+                onResult={(ok) =>
+                  onNotify(
+                    ok ? 'success' : 'error',
+                    ok
+                      ? '新規作成用プロンプト例をクリップボードへコピーしました。'
+                      : 'クリップボードへのコピーに失敗しました。',
+                  )
+                }
+              />
+              <CopyButton
+                text={buildAppendPrompt}
+                label="現在のJSON付き追記プロンプトをコピー"
                 className="btn btn-sm"
-                onClick={() => void copyText(appendPrompt, '現在のプロジェクト追記用プロンプト')}
-              >
-                現在のJSON付き追記プロンプトをコピー
-              </button>
+                onResult={(ok) =>
+                  onNotify(
+                    ok ? 'success' : 'error',
+                    ok
+                      ? '現在のプロジェクト追記用プロンプトをクリップボードへコピーしました。'
+                      : 'クリップボードへのコピーに失敗しました。',
+                  )
+                }
+              />
             </div>
           </section>
         </div>
@@ -198,24 +222,29 @@ export function AiWorkflowView({
         <section className="panel">
           <h2>ステップ 3: AI が出力した JSON を貼り付けてインポート</h2>
           <p>
-            チャットAIの返答全文（コードブロック記号や前後の説明文が付いたままでも可）を下の欄へ貼り付けるか、保存した <span className="mono">.json</span> ファイルを読み込んでください。自動で厳密バリデーションを実行します。
+            チャットAIの返答全文（コードブロック記号や前後の説明文が付いたままでも可）を下の欄へ貼り付けるか、保存した <code className="mono">.json</code> ファイルを読み込んでください。自動で厳密バリデーションを実行します。
           </p>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <label className="btn btn-sm">
+          <div className="inline-actions inline-actions-wrap">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => jsonFileRef.current?.click()}
+            >
               .json ファイルを選択して読み込む
-              <input
-                type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  void f.text().then((txt) => handleInspectInput(txt));
-                  e.target.value = '';
-                }}
-              />
-            </label>
+            </button>
+            <input
+              ref={jsonFileRef}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                void f.text().then((txt) => handleInspectInput(txt));
+                e.target.value = '';
+              }}
+            />
             {aiJsonInput ? (
               <button type="button" className="btn btn-sm" onClick={() => handleInspectInput('')}>
                 入力をクリア
@@ -224,60 +253,70 @@ export function AiWorkflowView({
           </div>
 
           <div className="field">
+            <label htmlFor={jsonInputId}>AIが出力したプロジェクトJSON</label>
             <textarea
+              id={jsonInputId}
               rows={10}
               placeholder='ここに ChatGPT / Claude / Gemini が出力した JSON を貼り付けてください...'
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="none"
+              aria-invalid={hasInvalidJson ? true : undefined}
+              aria-describedby={parseError ? jsonErrId : undefined}
               value={aiJsonInput}
               onChange={(e) => handleInspectInput(e.target.value)}
             />
           </div>
 
           {parseError ? (
-            <div className="toast-banner error" style={{ borderRadius: '8px' }}>
+            <div id={jsonErrId} className="inline-alert error" role="alert">
               <span>{parseError}</span>
             </div>
           ) : null}
 
           {validation && !validation.valid ? (
-            <div className="form-section" style={{ borderColor: 'rgba(239,68,68,0.45)' }}>
-              <strong style={{ color: '#fca5a5' }}>
+            <div className="form-section form-section-error" role="alert">
+              <strong className="status-text-error">
                 検証エラーが {validation.errors.length} 件あります（このエラー内容をそのままAIへ伝えて修正依頼できます）
               </strong>
               <ul className="validation-list">
                 {validation.errors.map((err, i) => (
-                  <li key={i} className="validation-item">
+                  <li key={`${err.code}-${err.path}-${i}`} className="validation-item">
                     <div>
                       <span className="validation-code">{err.code}</span>
-                      <span className="mono">{err.path}</span>: {err.message}
+                      <code className="mono">{err.path}</code>: {err.message}
                     </div>
                   </li>
                 ))}
               </ul>
               <div>
-                <button
-                  type="button"
+                <CopyButton
+                  text={() =>
+                    `以下のバリデーションエラーが出たため、修正した完全なJSONを出力してください:\n${validation.errors
+                      .map((e) => `- [${e.code}] ${e.path}: ${e.message}`)
+                      .join('\n')}`
+                  }
+                  label="エラー一覧をAI修正依頼文としてコピー"
                   className="btn btn-sm btn-accent"
-                  onClick={() =>
-                    void copyText(
-                      `以下のバリデーションエラーが出たため、修正した完全なJSONを出力してください:\n${validation.errors
-                        .map((e) => `- [${e.code}] ${e.path}: ${e.message}`)
-                        .join('\n')}`,
-                      'AI修正依頼メッセージ',
+                  onResult={(ok) =>
+                    onNotify(
+                      ok ? 'success' : 'error',
+                      ok
+                        ? 'AI修正依頼メッセージをクリップボードへコピーしました。'
+                        : 'クリップボードへのコピーに失敗しました。',
                     )
                   }
-                >
-                  エラー一覧をAI修正依頼文としてコピー
-                </button>
+                />
               </div>
             </div>
           ) : null}
 
           {parsedProject ? (
-            <div className="form-section" style={{ borderColor: 'rgba(34,197,94,0.45)' }}>
-              <strong style={{ color: '#86efac' }}>
+            <div className="form-section form-section-success" role="status">
+              <strong className="status-text-success">
                 検証成功: パック「{parsedProject.pack.name}」/ 対象バージョン {parsedProject.pack.targetVersion} / オリジナルタブ {parsedProject.customTabs.length}件（進捗ノード計 {parsedProject.customTabs.reduce((acc, t) => acc + t.nodes.length, 0)}件）
               </strong>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div className="inline-actions inline-actions-wrap">
                 <button type="button" className="btn btn-primary" onClick={handleApplyReplace}>
                   新規プロジェクトとして読み込む（全体を置換）
                 </button>

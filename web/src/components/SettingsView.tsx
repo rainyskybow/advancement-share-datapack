@@ -2,7 +2,7 @@
  * パック基本設定・ゲーム内GUI起動導線・Lキー共有同期・バニラ進捗監視設定画面。
  */
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   SUPPORTED_MC_VERSIONS,
   VANILLA_CATEGORIES,
@@ -23,8 +23,12 @@ interface SettingsViewProps {
 
 export function SettingsView({ project, onChange }: SettingsViewProps) {
   const [previewCat, setPreviewCat] = useState<VanillaCategoryKey>('story');
+  const idPrefix = useId();
   const profile = getVersionProfile(project.pack.targetVersion);
   const previewList = getVanillaAdvancementsByCategory(project.pack.targetVersion, previewCat);
+  const currentCatMeta = VANILLA_CATEGORIES.find((c) => c.key === previewCat);
+
+  const fid = (suffix: string) => `${idPrefix}-${suffix}`;
 
   const updatePack = (patch: Partial<AdvancementProject['pack']>) => {
     onChange({ ...project, pack: { ...project.pack, ...patch } });
@@ -43,6 +47,8 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
     });
   };
 
+  const catalogCaptionId = fid('vanilla-catalog-caption');
+
   return (
     <div className="page-scroll">
       <div className="page-container">
@@ -51,38 +57,61 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
           <section className="panel">
             <h2>データパック基本情報</h2>
             <div className="field">
-              <label>パック表示名（改行不可・最大64文字）</label>
+              <label htmlFor={fid('pack-name')}>
+                パック表示名（改行不可・最大64文字）<span className="required-mark" aria-hidden="true"> *</span>
+              </label>
               <input
+                id={fid('pack-name')}
                 type="text"
+                required
+                maxLength={64}
                 value={project.pack.name}
                 onChange={(e) => updatePack({ name: e.target.value })}
               />
             </div>
 
             <div className="field">
-              <label>名前空間（英小文字・数字・_・-、minecraft 不可）</label>
+              <label htmlFor={fid('pack-namespace')}>
+                名前空間（英小文字・数字・_・-、minecraft 不可）<span className="required-mark" aria-hidden="true"> *</span>
+              </label>
               <input
+                id={fid('pack-namespace')}
                 type="text"
+                required
+                minLength={2}
+                maxLength={32}
+                pattern="[a-z0-9_\-]{2,32}"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={fid('pack-namespace-hint')}
                 value={project.pack.namespace}
                 onChange={(e) => updatePack({ namespace: e.target.value })}
               />
-              <span className="field-hint">
-                OP管理コマンドは <span className="mono">/function {project.pack.namespace}:admin/menu</span> になります。
+              <span id={fid('pack-namespace-hint')} className="field-hint">
+                OP管理コマンドは <code className="mono">/function {project.pack.namespace}:admin/menu</code> になります。
               </span>
             </div>
 
             <div className="field">
-              <label>pack.mcmeta 説明文（改行不可・最大200文字）</label>
+              <label htmlFor={fid('pack-desc')}>
+                pack.mcmeta 説明文（改行不可・最大200文字）<span className="required-mark" aria-hidden="true"> *</span>
+              </label>
               <input
+                id={fid('pack-desc')}
                 type="text"
+                required
+                maxLength={200}
                 value={project.pack.description}
                 onChange={(e) => updatePack({ description: e.target.value })}
               />
             </div>
 
             <div className="field">
-              <label>対象 Minecraft Java Edition バージョン</label>
+              <label htmlFor={fid('target-version')}>対象 Minecraft Java Edition バージョン</label>
               <select
+                id={fid('target-version')}
+                aria-describedby={fid('target-version-hint')}
                 value={project.pack.targetVersion}
                 onChange={(e) =>
                   updatePack({ targetVersion: e.target.value as SupportedMinecraftVersion })
@@ -97,8 +126,13 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   );
                 })}
               </select>
-              <span className="field-hint">
-                形式: {profile.packFormatMode === 'legacy' ? `pack_format ${profile.dataPackFormat[0]}` : `min/max_format [${profile.dataPackFormat.join(', ')}]`} / 通知ルール: <span className="mono">{profile.advancementMessageGamerule}</span> / Predicate世代: <span className="mono">{profile.predicateGeneration}</span>
+              <span id={fid('target-version-hint')} className="field-hint">
+                形式:{' '}
+                {profile.packFormatMode === 'legacy'
+                  ? `pack_format ${profile.dataPackFormat[0]}`
+                  : `min/max_format [${profile.dataPackFormat.join(', ')}]`}
+                {' / '}通知ルール: <code className="mono">{profile.advancementMessageGamerule}</code>
+                {' / '}Predicate世代: <code className="mono">{profile.predicateGeneration}</code>
               </span>
             </div>
           </section>
@@ -107,57 +141,83 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
           <section className="panel">
             <h2>ゲーム内GUI・進捗共有設定</h2>
             <div className="field">
-              <label>/trigger コマンド名（最大16文字）</label>
+              <label htmlFor={fid('trigger-name')}>
+                /trigger コマンド名（最大16文字）<span className="required-mark" aria-hidden="true"> *</span>
+              </label>
               <input
+                id={fid('trigger-name')}
                 type="text"
+                required
+                maxLength={16}
+                pattern="[a-z0-9_.\-]{1,16}"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={fid('trigger-name-hint')}
                 value={project.settings.triggerName}
                 onChange={(e) => updateSettings({ triggerName: e.target.value })}
               />
-              <span className="field-hint">
-                補助コマンド: <span className="mono">/trigger {project.settings.triggerName} set 1</span>
+              <span id={fid('trigger-name-hint')} className="field-hint">
+                補助コマンド: <code className="mono">/trigger {project.settings.triggerName} set 1</code>
               </span>
             </div>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={project.settings.enablePauseScreenButton}
-                onChange={(e) => updateSettings({ enablePauseScreenButton: e.target.checked })}
-              />
-              ポーズ画面（Escキー）に専用ボタンを追加（標準・推奨）
-            </label>
+            <fieldset className="checkbox-group">
+              <legend className="checkbox-group-legend">GUI起動導線と共有動作</legend>
+              <div className="checkbox-row">
+                <input
+                  id={fid('pause-btn')}
+                  type="checkbox"
+                  checked={project.settings.enablePauseScreenButton}
+                  onChange={(e) => updateSettings({ enablePauseScreenButton: e.target.checked })}
+                />
+                <label htmlFor={fid('pause-btn')}>
+                  ポーズ画面（Escキー）に専用ボタンを追加（標準・推奨）
+                </label>
+              </div>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={project.settings.enableQuickActionsKey}
-                onChange={(e) => updateSettings({ enableQuickActionsKey: e.target.checked })}
-              />
-              Quick Actions キー（Gキー）にも登録する（任意オプション・既定OFF）
-            </label>
+              <div className="checkbox-row">
+                <input
+                  id={fid('quick-actions')}
+                  type="checkbox"
+                  checked={project.settings.enableQuickActionsKey}
+                  onChange={(e) => updateSettings({ enableQuickActionsKey: e.target.checked })}
+                />
+                <label htmlFor={fid('quick-actions')}>
+                  Quick Actions キー（Gキー）にも登録する（任意オプション・既定OFF）
+                </label>
+              </div>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={project.settings.syncToPlayers}
-                onChange={(e) => updateSettings({ syncToPlayers: e.target.checked })}
-              />
-              Lキー進捗をサーバー全員へ自動付与する（ゲーム内OP画面でいつでも切替可）
-            </label>
+              <div className="checkbox-row">
+                <input
+                  id={fid('sync-players')}
+                  type="checkbox"
+                  checked={project.settings.syncToPlayers}
+                  onChange={(e) => updateSettings({ syncToPlayers: e.target.checked })}
+                />
+                <label htmlFor={fid('sync-players')}>
+                  Lキー進捗をサーバー全員へ自動付与する（ゲーム内OP画面でいつでも切替可）
+                </label>
+              </div>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={project.settings.notifyFirstClear}
-                onChange={(e) => updateSettings({ notifyFirstClear: e.target.checked })}
-              />
-              サーバー初回達成時に全体チャット通知を行う
-            </label>
+              <div className="checkbox-row">
+                <input
+                  id={fid('notify-first')}
+                  type="checkbox"
+                  checked={project.settings.notifyFirstClear}
+                  onChange={(e) => updateSettings({ notifyFirstClear: e.target.checked })}
+                />
+                <label htmlFor={fid('notify-first')}>
+                  サーバー初回達成時に全体チャット通知を行う
+                </label>
+              </div>
+            </fieldset>
 
             <div className="field-row">
               <div className="field">
-                <label>GUI表示言語</label>
+                <label htmlFor={fid('gui-lang')}>GUI表示言語</label>
                 <select
+                  id={fid('gui-lang')}
                   value={project.settings.language}
                   onChange={(e) => updateSettings({ language: e.target.value as GuiLanguage })}
                 >
@@ -166,11 +226,13 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                 </select>
               </div>
               <div className="field">
-                <label>1ページ表示件数 (4 - 12)</label>
+                <label htmlFor={fid('page-size')}>1ページ表示件数 (4 - 12)</label>
                 <input
+                  id={fid('page-size')}
                   type="number"
                   min={4}
                   max={12}
+                  inputMode="numeric"
                   value={project.settings.pageSize}
                   onChange={(e) =>
                     updateSettings({
@@ -182,11 +244,14 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
             </div>
 
             <div className="field">
-              <label>分散ポーリング 1tick 判定件数 (1 - 32)</label>
+              <label htmlFor={fid('poll-batch')}>分散ポーリング 1tick 判定件数 (1 - 32)</label>
               <input
+                id={fid('poll-batch')}
                 type="number"
                 min={1}
                 max={32}
+                inputMode="numeric"
+                aria-describedby={fid('poll-batch-hint')}
                 value={project.settings.pollBatchSize}
                 onChange={(e) =>
                   updateSettings({
@@ -194,7 +259,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   })
                 }
               />
-              <span className="field-hint">
+              <span id={fid('poll-batch-hint')} className="field-hint">
                 既定値 8 でバニラ全進捗を約 0.8 秒で1周し、TPS 20 を維持します。
               </span>
             </div>
@@ -208,33 +273,37 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
             バニラ進捗JSONを一切上書きせず非侵襲で検知するため、他データパックと競合しません。チェックを外したカテゴリは監視・GUI表示から除外されます。
           </p>
 
-          <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
-            {VANILLA_CATEGORIES.map((cat) => {
-              const count = getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
-              return (
-                <label key={cat.key} className="checkbox-row" style={{ background: 'var(--bg-elevated)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
-                  <input
-                    type="checkbox"
-                    checked={project.settings.vanillaCategories[cat.key]}
-                    onChange={(e) => toggleVanillaCat(cat.key, e.target.checked)}
-                  />
-                  <span>
-                    {cat.labelJa} ({count}件)
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <fieldset className="checkbox-chip-fieldset">
+            <legend className="checkbox-group-legend">監視するバニラカテゴリ</legend>
+            <div className="checkbox-chip-grid">
+              {VANILLA_CATEGORIES.map((cat) => {
+                const count = getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
+                const chipId = fid(`cat-${cat.key}`);
+                return (
+                  <div key={cat.key} className="checkbox-row checkbox-chip">
+                    <input
+                      id={chipId}
+                      type="checkbox"
+                      checked={project.settings.vanillaCategories[cat.key]}
+                      onChange={(e) => toggleVanillaCat(cat.key, e.target.checked)}
+                    />
+                    <label htmlFor={chipId}>
+                      {cat.labelJa} ({count}件)
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 700 }}>
-              公式バニラ進捗カタログ確認:
-            </span>
+          <div className="catalog-filter-bar" role="group" aria-label="公式バニラ進捗カタログカテゴリ切替">
+            <span className="catalog-filter-label">公式バニラ進捗カタログ確認:</span>
             {VANILLA_CATEGORIES.map((cat) => (
               <button
                 key={cat.key}
                 type="button"
                 className={`btn btn-sm${previewCat === cat.key ? ' btn-accent' : ''}`}
+                aria-pressed={previewCat === cat.key}
                 onClick={() => setPreviewCat(cat.key)}
               >
                 {cat.labelJa}
@@ -242,23 +311,31 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
             ))}
           </div>
 
-          <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}>
-            <table className="data-table">
+          <div
+            className="table-wrapper table-wrapper-sm"
+            tabIndex={0}
+            role="region"
+            aria-labelledby={catalogCaptionId}
+          >
+            <table className="data-table data-table-vanilla">
+              <caption id={catalogCaptionId} className="visually-hidden">
+                {project.pack.targetVersion} 公式バニラ進捗カタログ（{currentCatMeta?.labelJa ?? previewCat}: {previewList.length}件）
+              </caption>
               <thead>
                 <tr>
-                  <th>リソースID</th>
-                  <th>アイコン</th>
-                  <th>種別</th>
-                  <th>導入バージョン</th>
+                  <th scope="col">リソースID</th>
+                  <th scope="col">アイコン</th>
+                  <th scope="col">種別</th>
+                  <th scope="col">導入バージョン</th>
                 </tr>
               </thead>
               <tbody>
                 {previewList.map((item) => (
-                  <tr key={item.id}>
-                    <td className="mono">{item.id}</td>
-                    <td className="mono">{item.icon}</td>
-                    <td>{item.frame}</td>
-                    <td className="mono">{item.minVersion}</td>
+                  <tr key={item.id} className="table-row-virtual">
+                    <td className="mono" data-label="リソースID">{item.id}</td>
+                    <td className="mono" data-label="アイコン">{item.icon}</td>
+                    <td data-label="種別">{item.frame}</td>
+                    <td className="mono" data-label="導入バージョン">{item.minVersion}</td>
                   </tr>
                 ))}
               </tbody>
