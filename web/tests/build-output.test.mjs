@@ -99,9 +99,21 @@ test('5. Modern Web Guidance 準拠（color-scheme・structuredClone・A11y・�
     'web/index.html に referrer ポリシー設定が必要です',
   );
 
-  const css = fs.readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8');
+  const cssRaw = fs.readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8');
+  const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(css.includes('color-scheme: dark;'), 'app.css の :root に color-scheme: dark が必要です');
   assert.ok(css.includes(':focus-visible'), 'app.css に :focus-visible フォーカスリング定義が必要です');
+
+  const focusRules = [...css.matchAll(/:focus-visible[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  assert.ok(
+    focusRules.some((rule) => /outline:\s*3px solid/.test(rule)),
+    ':focus-visible に 3px の高コントラスト outline 定義が必要です',
+  );
+  assert.ok(
+    focusRules.every((rule) => !/outline:\s*none/.test(rule)),
+    ':focus-visible の outline を none で上書きしてはいけません',
+  );
+
   assert.ok(css.includes('@media (forced-colors: active)'), 'app.css に Forced Colors Mode 対応が必要です');
   assert.ok(
     css.includes('@media (prefers-reduced-motion: no-preference)'),
@@ -114,6 +126,19 @@ test('5. Modern Web Guidance 準拠（color-scheme・structuredClone・A11y・�
   assert.ok(css.includes('overscroll-behavior: contain;'), 'app.css にモーダル背面スクロール防止が必要です');
   assert.ok(css.includes('100dvh'), 'app.css に動的ビューポート単位 (100dvh) が必要です');
   assert.ok(css.includes('@container (width < 560px)'), 'app.css にコンテナクエリによるテーブル適応が必要です');
+  assert.equal(
+    /\.data-table\s+thead\s*\{[^}]*display:\s*none/.test(css),
+    false,
+    '狭幅テーブルで thead を display: none にして支援技術から除外してはいけません',
+  );
+
+  const nodeInspectorTsx = fs.readFileSync(path.join(WEB_DIR, 'src/components/NodeInspector.tsx'), 'utf8');
+  const max160Matches = nodeInspectorTsx.match(/maxLength=\{160\}/g) ?? [];
+  assert.equal(
+    max160Matches.length,
+    4,
+    'NodeInspector.tsx のタブ/ノードのタイトル・説明文 maxLength は validator.ts に合わせ 4 箇所すべて 160 である必要があります',
+  );
 
   const srcFiles = walkFiles(path.join(WEB_DIR, 'src'));
   for (const file of srcFiles) {
