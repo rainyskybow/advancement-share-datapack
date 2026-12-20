@@ -67,7 +67,7 @@ export function GuideView({ project, onNotify }: GuideViewProps) {
             role="region"
             aria-labelledby={cmdCaptionId}
           >
-            <table className="data-table data-table-commands">
+            <table className="data-table">
               <caption id={cmdCaptionId} className="visually-hidden">
                 現在のプロジェクト用 Minecraft サーバー管理・起動コマンド一覧
               </caption>

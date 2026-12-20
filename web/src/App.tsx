@@ -53,6 +53,8 @@ interface BannerState {
   id: number;
   type: 'info' | 'success' | 'error';
   text: string;
+  /** 同一文面の連続通知でも支援技術（VoiceOver含む）に再読み上げさせるための非可視サフィックス */
+  announcementText: string;
 }
 
 interface PendingConfirmState {
@@ -80,6 +82,7 @@ export function App() {
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmState | null>(null);
   const jsonUploadRef = useRef<HTMLInputElement | null>(null);
   const bannerSeqRef = useRef(0);
+  const lastAnnouncementRef = useRef('');
   const validationDrawerId = useId();
   const validationTitleId = useId();
 
@@ -113,7 +116,9 @@ export function App() {
 
   function notify(type: BannerState['type'], text: string) {
     bannerSeqRef.current += 1;
-    setBanner({ id: bannerSeqRef.current, type, text });
+    const announcementText = text === lastAnnouncementRef.current ? `${text}\u00A0` : text;
+    lastAnnouncementRef.current = announcementText;
+    setBanner({ id: bannerSeqRef.current, type, text, announcementText });
   }
 
   function requestConfirm(dialog: ConfirmDialogRequest, onConfirm: () => void) {
@@ -710,10 +715,14 @@ export function App() {
       {/* 常時マウントの通知リージョン（CLS回避のためフローティング表示、モーダル表示中は非表示） */}
       <div className="toast-region" role="region" aria-label="通知">
         <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-          {banner && banner.type !== 'error' ? banner.text : ''}
+          {banner && banner.type !== 'error' ? (
+            <span key={banner.id}>{banner.announcementText}</span>
+          ) : null}
         </div>
         <div className="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true">
-          {banner && banner.type === 'error' ? banner.text : ''}
+          {banner && banner.type === 'error' ? (
+            <span key={banner.id}>{banner.announcementText}</span>
+          ) : null}
         </div>
         {banner && !pendingConfirm ? (
           <div key={banner.id} className={`toast-banner ${banner.type}`}>

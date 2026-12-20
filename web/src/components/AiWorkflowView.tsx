@@ -56,6 +56,7 @@ export function AiWorkflowView({
   const jsonFileRef = useRef<HTMLInputElement | null>(null);
   const jsonInputId = useId();
   const jsonErrId = useId();
+  const jsonValidationId = useId();
 
   function handleInspectInput(raw: string) {
     setAiJsonInput(raw);
@@ -262,21 +263,27 @@ export function AiWorkflowView({
               autoCorrect="off"
               autoCapitalize="none"
               aria-invalid={hasInvalidJson ? true : undefined}
-              aria-describedby={parseError ? jsonErrId : undefined}
+              aria-describedby={
+                parseError
+                  ? jsonErrId
+                  : validation && !validation.valid
+                    ? jsonValidationId
+                    : undefined
+              }
               value={aiJsonInput}
               onChange={(e) => handleInspectInput(e.target.value)}
             />
           </div>
 
           {parseError ? (
-            <div id={jsonErrId} className="inline-alert error" role="alert">
+            <div id={jsonErrId} className="inline-alert error">
               <span>{parseError}</span>
             </div>
           ) : null}
 
           {validation && !validation.valid ? (
-            <div className="form-section form-section-error" role="alert">
-              <strong className="status-text-error">
+            <div className="form-section form-section-error">
+              <strong id={jsonValidationId} className="status-text-error">
                 検証エラーが {validation.errors.length} 件あります（このエラー内容をそのままAIへ伝えて修正依頼できます）
               </strong>
               <ul className="validation-list">
@@ -312,9 +319,9 @@ export function AiWorkflowView({
           ) : null}
 
           {parsedProject ? (
-            <div className="form-section form-section-success" role="status">
+            <div className="form-section form-section-success">
               <strong className="status-text-success">
-                検証成功: パック「{parsedProject.pack.name}」/ 対象バージョン {parsedProject.pack.targetVersion} / オリジナルタブ {parsedProject.customTabs.length}件（進捗ノード計 {parsedProject.customTabs.reduce((acc, t) => acc + t.nodes.length, 0)}件）
+                <span role="status">検証成功</span>: パック「{parsedProject.pack.name}」/ 対象バージョン {parsedProject.pack.targetVersion} / オリジナルタブ {parsedProject.customTabs.length}件（進捗ノード計 {parsedProject.customTabs.reduce((acc, t) => acc + t.nodes.length, 0)}件）
               </strong>
               <div className="inline-actions inline-actions-wrap">
                 <button type="button" className="btn btn-primary" onClick={handleApplyReplace}>

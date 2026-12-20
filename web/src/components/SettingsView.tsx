@@ -303,7 +303,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                 key={cat.key}
                 type="button"
                 className={`btn btn-sm${previewCat === cat.key ? ' btn-accent' : ''}`}
-                aria-pressed={previewCat === cat.key}
+                aria-current={previewCat === cat.key ? 'true' : undefined}
                 onClick={() => setPreviewCat(cat.key)}
               >
                 {cat.labelJa}
@@ -317,7 +317,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
             role="region"
             aria-labelledby={catalogCaptionId}
           >
-            <table className="data-table data-table-vanilla">
+            <table className="data-table">
               <caption id={catalogCaptionId} className="visually-hidden">
                 {project.pack.targetVersion} 公式バニラ進捗カタログ（{currentCatMeta?.labelJa ?? previewCat}: {previewList.length}件）
               </caption>
@@ -331,7 +331,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
               </thead>
               <tbody>
                 {previewList.map((item) => (
-                  <tr key={item.id} className="table-row-virtual">
+                  <tr key={item.id}>
                     <td className="mono" data-label="リソースID">{item.id}</td>
                     <td className="mono" data-label="アイコン">{item.icon}</td>
                     <td data-label="種別">{item.frame}</td>

@@ -3,7 +3,7 @@
  * 全12種の達成条件テンプレート、AND/OR/custom 判定、上級者向け Raw JSON、報酬設定に対応します。
  */
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type {
   AdvancementFrame,
   ConditionTemplate,
@@ -45,13 +45,30 @@ export function NodeInspector({
   onDeleteNode,
 }: NodeInspectorProps) {
   const idPrefix = useId();
+  const pendingRenameRef = useRef<{ tabId: string; from: string; to: string } | null>(null);
   const [rawCondDraftMap, setRawCondDraftMap] = useState<Record<string, string>>({});
   const [rawCondErrorMap, setRawCondErrorMap] = useState<Record<string, string>>({});
   const [customReqDraft, setCustomReqDraft] = useState<string | null>(null);
   const [customReqError, setCustomReqError] = useState<string>('');
 
-  // タブまたは選択ノード切替時にドラフトとエラー状態をクリア（別ノードへの入力残留を防止）
+  // タブまたは選択ノード切替時にドラフトとエラー状態をクリア（ノードID変更時はキー接頭辞を付け替えて保持）
   useEffect(() => {
+    const rename = pendingRenameRef.current;
+    if (rename && rename.tabId === tab.id && rename.to === selectedId) {
+      const fromPrefix = `${rename.from}:`;
+      const remap = (m: Record<string, string>) =>
+        Object.fromEntries(
+          Object.entries(m).map(([k, v]) => [
+            k.startsWith(fromPrefix) ? `${rename.to}:${k.slice(fromPrefix.length)}` : k,
+            v,
+          ]),
+        );
+      setRawCondDraftMap(remap);
+      setRawCondErrorMap(remap);
+      pendingRenameRef.current = null;
+      return;
+    }
+    pendingRenameRef.current = null;
     setRawCondDraftMap({});
     setRawCondErrorMap({});
     setCustomReqDraft(null);
@@ -97,7 +114,7 @@ export function NodeInspector({
               id={fid('tab-title')}
               type="text"
               required
-              maxLength={64}
+              maxLength={160}
               value={tab.title}
               onChange={(e) => onUpdateTab({ ...tab, title: e.target.value })}
             />
@@ -110,7 +127,7 @@ export function NodeInspector({
               id={fid('tab-desc')}
               type="text"
               required
-              maxLength={200}
+              maxLength={160}
               value={tab.description}
               onChange={(e) => onUpdateTab({ ...tab, description: e.target.value })}
             />
@@ -165,8 +182,23 @@ export function NodeInspector({
 
   const handleRemoveCondition = (idx: number) => {
     if (node.criteria.length <= 1) return;
-    setRawCondDraftMap({});
-    setRawCondErrorMap({});
+    const nodePrefix = `${node.id}:`;
+    const remap = (m: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(m).flatMap(([k, v]) => {
+          if (!k.startsWith(nodePrefix)) return [[k, v]];
+          const rest = k.slice(nodePrefix.length);
+          const sep = rest.indexOf(':');
+          if (sep === -1) return [[k, v]];
+          const entryIdx = Number(rest.slice(0, sep));
+          if (!Number.isInteger(entryIdx)) return [[k, v]];
+          if (entryIdx === idx) return [];
+          const suffix = rest.slice(sep + 1);
+          return [[`${node.id}:${entryIdx > idx ? entryIdx - 1 : entryIdx}:${suffix}`, v]];
+        }),
+      );
+    setRawCondDraftMap(remap);
+    setRawCondErrorMap(remap);
     update({
       criteria: node.criteria.filter((_, i) => i !== idx),
     });
@@ -215,7 +247,10 @@ export function NodeInspector({
               autoCapitalize="none"
               spellCheck={false}
               value={node.id}
-              onChange={(e) => update({ id: e.target.value })}
+              onChange={(e) => {
+                pendingRenameRef.current = { tabId: tab.id, from: node.id, to: e.target.value };
+                update({ id: e.target.value });
+              }}
             />
           </div>
           <div className="field">
@@ -243,7 +278,7 @@ export function NodeInspector({
             id={fid('node-title')}
             type="text"
             required
-            maxLength={64}
+            maxLength={160}
             value={node.title}
             onChange={(e) => update({ title: e.target.value })}
           />
@@ -257,7 +292,7 @@ export function NodeInspector({
             id={fid('node-desc')}
             type="text"
             required
-            maxLength={200}
+            maxLength={160}
             value={node.description}
             onChange={(e) => update({ description: e.target.value })}
           />
@@ -364,11 +399,20 @@ export function NodeInspector({
                 setCustomReqDraft(rawVal);
                 try {
                   const parsed = JSON.parse(rawVal) as unknown;
-                  if (Array.isArray(parsed)) {
+                  const isValidRequirements =
+                    Array.isArray(parsed) &&
+                    parsed.length > 0 &&
+                    parsed.every(
+                      (group) =>
+                        Array.isArray(group) &&
+                        group.length > 0 &&
+                        group.every((key) => typeof key === 'string' && key.trim() !== ''),
+                    );
+                  if (isValidRequirements) {
                     setCustomReqError('');
                     update({ requirements: parsed as string[][] });
                   } else {
-                    setCustomReqError('2次元配列で指定してください。');
+                    setCustomReqError('空でない文字列の2次元配列で指定してください。');
                   }
                 } catch {
                   setCustomReqError('JSON構文エラーがあります。');
@@ -376,7 +420,7 @@ export function NodeInspector({
               }}
             />
             {customReqError ? (
-              <span id={fid('custom-req-err')} className="field-error" role="alert">
+              <span id={fid('custom-req-err')} className="field-error">
                 {customReqError}
               </span>
             ) : null}
@@ -410,7 +454,9 @@ export function NodeInspector({
 
               <div className="field-row">
                 <div className="field">
-                  <label htmlFor={condKeyId}>条件キー</label>
+                  <label htmlFor={condKeyId}>
+                    条件キー<span className="required-mark" aria-hidden="true"> *</span>
+                  </label>
                   <input
                     id={condKeyId}
                     type="text"
@@ -429,12 +475,19 @@ export function NodeInspector({
                   <select
                     id={condKindId}
                     value={cond.kind}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const condPrefix = `${node.id}:${idx}:`;
+                      setRawCondDraftMap((m) =>
+                        Object.fromEntries(Object.entries(m).filter(([k]) => !k.startsWith(condPrefix))),
+                      );
+                      setRawCondErrorMap((m) =>
+                        Object.fromEntries(Object.entries(m).filter(([k]) => !k.startsWith(condPrefix))),
+                      );
                       handleConditionChange(
                         idx,
                         createDefaultCondition(e.target.value as ConditionTemplate['kind'], cond.key),
-                      )
-                    }
+                      );
+                    }}
                   >
                     {CONDITION_KIND_META.map((m) => (
                       <option key={m.kind} value={m.kind}>
@@ -650,7 +703,7 @@ export function NodeInspector({
                       }}
                     />
                     {rawErr ? (
-                      <span id={condJsonErrId} className="field-error" role="alert">
+                      <span id={condJsonErrId} className="field-error">
                         {rawErr}
                       </span>
                     ) : null}

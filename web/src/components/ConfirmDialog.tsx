@@ -117,8 +117,8 @@ export function ConfirmDialog({ request, onConfirm, onCancel }: ConfirmDialogPro
     <dialog
       ref={dialogRef}
       className="confirm-dialog"
-      aria-labelledby={titleId}
-      aria-describedby={descId}
+      aria-labelledby={request ? titleId : undefined}
+      aria-describedby={request ? descId : undefined}
       {...closedByProps}
     >
       {request ? (
@@ -130,7 +130,7 @@ export function ConfirmDialog({ request, onConfirm, onCancel }: ConfirmDialogPro
             <button
               type="submit"
               value="cancel"
-              className="btn btn-sm confirm-dialog-close"
+              className="btn btn-sm"
               aria-label="確認ダイアログを閉じる"
             >
               閉じる

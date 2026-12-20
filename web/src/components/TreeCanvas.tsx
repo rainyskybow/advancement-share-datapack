@@ -47,6 +47,7 @@ export function TreeCanvas({
   const announceTimerRef = useRef<number | null>(null);
   const keyboardHelpId = useId();
   const dragStateRef = useRef<{
+    pointerId: number;
     nodeId: string;
     startClientX: number;
     startClientY: number;
@@ -117,12 +118,13 @@ export function TreeCanvas({
   }
 
   function handleNodePointerDown(e: ReactPointerEvent<HTMLButtonElement>, nodeId: string) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || dragStateRef.current) return;
     e.stopPropagation();
     onSelect(nodeId);
     const current = positionMap.get(nodeId);
     if (!current) return;
     dragStateRef.current = {
+      pointerId: e.pointerId,
       nodeId,
       startClientX: e.clientX,
       startClientY: e.clientY,
@@ -135,7 +137,7 @@ export function TreeCanvas({
 
   function handleNodePointerMove(e: ReactPointerEvent<HTMLButtonElement>) {
     const drag = dragStateRef.current;
-    if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (!drag || drag.pointerId !== e.pointerId || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const rawDx = e.clientX - drag.startClientX;
     const rawDy = e.clientY - drag.startClientY;
     if (!drag.activated) {
@@ -151,20 +153,18 @@ export function TreeCanvas({
   }
 
   function finishDrag(e: ReactPointerEvent<HTMLButtonElement>) {
-    if (dragStateRef.current) {
-      dragStateRef.current = null;
-      setDraggingNodeId(null);
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
+    if (dragStateRef.current?.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+    setDraggingNodeId(null);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
     }
   }
 
-  function handleLostPointerCapture() {
-    if (dragStateRef.current) {
-      dragStateRef.current = null;
-      setDraggingNodeId(null);
-    }
+  function handleLostPointerCapture(e: ReactPointerEvent<HTMLButtonElement>) {
+    if (dragStateRef.current?.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+    setDraggingNodeId(null);
   }
 
   function handleNodeKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, nodeId: string) {
@@ -326,7 +326,7 @@ export function TreeCanvas({
           <button
             type="button"
             className={`tree-node root-node${selectedId === 'root' ? ' selected' : ''}${rootHasError ? ' has-error' : ''}`}
-            aria-pressed={selectedId === 'root'}
+            aria-current={selectedId === 'root' ? 'true' : undefined}
             style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${ROOT_Y}px` } as CSSProperties}
             onClick={() => onSelect('root')}
           >
@@ -354,7 +354,7 @@ export function TreeCanvas({
                 key={node.id}
                 type="button"
                 className={`tree-node frame-${node.frame}${isSelected ? ' selected' : ''}${hasError ? ' has-error' : ''}${isDragging ? ' dragging' : ''}`}
-                aria-pressed={isSelected}
+                aria-current={isSelected ? 'true' : undefined}
                 aria-describedby={keyboardHelpId}
                 style={{ '--node-x': `${pos.x}px`, '--node-y': `${pos.y}px` } as CSSProperties}
                 onClick={() => onSelect(node.id)}

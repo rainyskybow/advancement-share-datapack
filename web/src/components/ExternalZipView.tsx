@@ -270,7 +270,7 @@ export function ExternalZipView({
                 role="region"
                 aria-labelledby={tableCaptionId}
               >
-                <table className="data-table data-table-external">
+                <table className="data-table">
                   <caption id={tableCaptionId} className="visually-hidden">
                     抽出された外部データパック進捗一覧（全 {parsed.extractedCount} 件）
                   </caption>
@@ -294,7 +294,7 @@ export function ExternalZipView({
                           );
                         })
                         .map((entry) => (
-                          <tr key={entry.advancementId} className="table-row-virtual">
+                          <tr key={entry.advancementId}>
                             <td data-label="選択">
                               <input
                                 type="checkbox"

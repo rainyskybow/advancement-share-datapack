@@ -15,8 +15,10 @@ interface CopyButtonProps {
   targetName?: string;
   /** 追加のボタンクラス名 */
   className?: string;
-  /** コピー結果の親コールバック（任意） */
+  /** コピー結果の親コールバック（任意・指定時は親の共通ライブリージョンへ読み上げを委譲） */
   onResult?: (ok: boolean) => void;
+  /** ボタン近傍のツールチップをライブリージョンとして読み上げるか（既定: onResult 未指定時のみ true） */
+  announceLocally?: boolean;
 }
 
 // VoiceOver は同一ライブリージョンへ前回と全く同じ文字列が書き込まれると再読み上げを省略するため追跡する
@@ -49,6 +51,7 @@ export function CopyButton({
   targetName,
   className = 'btn btn-sm',
   onResult,
+  announceLocally = !onResult,
 }: CopyButtonProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [liveMessage, setLiveMessage] = useState('');
@@ -124,7 +127,8 @@ export function CopyButton({
       </button>
       <span
         className={`copy-tip${status !== 'idle' ? ' visible' : ''}${status === 'failed' ? ' failed' : ''}`}
-        role="status"
+        role={announceLocally ? 'status' : undefined}
+        aria-hidden={announceLocally ? undefined : true}
       >
         {liveMessage}
       </span>
