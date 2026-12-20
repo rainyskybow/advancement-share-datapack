@@ -383,10 +383,11 @@
 
   /* ナビゲーション */
   .nav-tabs {
+    --nav-pad-block: 0.3125rem;
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    padding-block: 0.3125rem;
+    padding-block: var(--nav-pad-block);
     padding-inline: 1.125rem;
     background: var(--bg-surface);
     border-block-end: 1px solid var(--border-subtle);
@@ -423,7 +424,7 @@
     content: "";
     position: absolute;
     inset-inline: 0;
-    inset-block-end: 0;
+    inset-block-end: calc(-1 * var(--nav-pad-block, 0.3125rem));
     border-block-end: 3px solid var(--accent-emerald);
   }
 

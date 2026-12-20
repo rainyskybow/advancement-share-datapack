@@ -64,6 +64,15 @@ export function TreeCanvas({
     };
   }, []);
 
+  // ドラッグ中にタブ切替やノード削除で対象ノードが消えた場合、固着したドラッグ状態を自動解除
+  useEffect(() => {
+    const drag = dragStateRef.current;
+    if (drag && !tab.nodes.some((n) => n.id === drag.nodeId)) {
+      dragStateRef.current = null;
+      setDraggingNodeId(null);
+    }
+  }, [tab.id, tab.nodes]);
+
   // エラー該当ノードを高速判定
   const errorNodeIndices = new Set<number>();
   let rootHasError = false;
@@ -118,7 +127,14 @@ export function TreeCanvas({
   }
 
   function handleNodePointerDown(e: ReactPointerEvent<HTMLButtonElement>, nodeId: string) {
-    if (e.button !== 0 || dragStateRef.current) return;
+    if (e.button !== 0) return;
+    const activeDrag = dragStateRef.current;
+    if (activeDrag) {
+      if (tab.nodes.some((n) => n.id === activeDrag.nodeId)) return;
+      // 対象ノードが削除・切替で消えていた場合は固着状態を破棄して回復
+      dragStateRef.current = null;
+      setDraggingNodeId(null);
+    }
     e.stopPropagation();
     onSelect(nodeId);
     const current = positionMap.get(nodeId);
@@ -328,7 +344,9 @@ export function TreeCanvas({
             className={`tree-node root-node${selectedId === 'root' ? ' selected' : ''}${rootHasError ? ' has-error' : ''}`}
             aria-current={selectedId === 'root' ? 'true' : undefined}
             style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${ROOT_Y}px` } as CSSProperties}
-            onClick={() => onSelect('root')}
+            onClick={() => {
+              if (!dragStateRef.current) onSelect('root');
+            }}
           >
             <span className="node-top-row">
               <span className="frame-tag root">ROOT</span>
@@ -357,7 +375,9 @@ export function TreeCanvas({
                 aria-current={isSelected ? 'true' : undefined}
                 aria-describedby={keyboardHelpId}
                 style={{ '--node-x': `${pos.x}px`, '--node-y': `${pos.y}px` } as CSSProperties}
-                onClick={() => onSelect(node.id)}
+                onClick={() => {
+                  if (!dragStateRef.current) onSelect(node.id);
+                }}
                 onPointerDown={(e) => handleNodePointerDown(e, node.id)}
                 onPointerMove={handleNodePointerMove}
                 onPointerUp={finishDrag}
