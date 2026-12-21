@@ -290,7 +290,7 @@
     flex-shrink: 0;
   }
 
-  /* 統合ナビゲーションタブ（上下6px/左右5px余白で :focus-visible 3px+offset 2px の切り取りを防止） */
+  /* 統合ナビゲーションタブ（上下6px/左右5px余白＋scroll-paddingで :focus-visible の切り取りを防止） */
   .nav-tabs {
     --nav-pad-block: 6px;
     display: flex;
@@ -298,6 +298,7 @@
     gap: 2px;
     padding-block: var(--nav-pad-block);
     padding-inline: 5px;
+    scroll-padding-inline: 5px;
     overflow-x: auto;
     scrollbar-width: thin;
     scroll-snap-type: inline proximity;
