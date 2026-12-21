@@ -1,7 +1,7 @@
 /**
  * Advancement Share Studio - メインアプリケーションシェル。
- * 進捗ツリービジュアルエディタ、基本・共有設定、外部ZIP取込、AI連携、内蔵ガイド、
- * リアルタイムバリデーション、localStorage自動保存、ワンクリックZIP生成を統合します。
+ * 静謐なグラファイト製図盤ワークベンチとして、単一統合ヘッダー・サイドバー・
+ * 進捗ツリービジュアルエディタ・ノーコード編集・外部ZIP取込・AI連携・内蔵ガイドを統合します。
  */
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -25,6 +25,21 @@ import { ConfirmDialog } from './components/ConfirmDialog.js';
 import type { ConfirmDialogRequest } from './components/ConfirmDialog.js';
 import { ExternalZipView } from './components/ExternalZipView.js';
 import { GuideView } from './components/GuideView.js';
+import {
+  ArchiveIcon,
+  BookOpenIcon,
+  BrandMarkIcon,
+  CloseIcon,
+  DownloadIcon,
+  FileCodeIcon,
+  FileTextIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SlidersIcon,
+  TreeIcon,
+  UploadIcon,
+} from './components/Icons.js';
 import { NodeInspector } from './components/NodeInspector.js';
 import { SettingsView } from './components/SettingsView.js';
 import { TreeCanvas } from './components/TreeCanvas.js';
@@ -45,7 +60,7 @@ const VIEW_TITLES: Readonly<Record<ActiveView, string>> = {
   editor: '進捗ツリーエディタ',
   settings: '基本・共有設定',
   external: '外部ZIP取込',
-  ai: 'AIで作成 (単一MD)',
+  ai: 'AI連携',
   guide: '導入・使い方',
 };
 
@@ -113,6 +128,8 @@ export function App() {
 
   const totalCustomNodes = project.customTabs.reduce((acc, t) => acc + t.nodes.length, 0);
   const totalExternalNodes = project.externalPacks.reduce((acc, p) => acc + p.entries.length, 0);
+  const totalTrackedCount =
+    versionProfile.expectedVanillaAdvancementCount + totalCustomNodes + totalExternalNodes;
 
   function notify(type: BannerState['type'], text: string) {
     bannerSeqRef.current += 1;
@@ -136,7 +153,7 @@ export function App() {
     setProject({ ...project, customTabs: nextTabs });
     setActiveTabIndex(nextTabs.length - 1);
     setSelectedNodeId('root');
-    notify('info', `新しいオリジナル進捗タブ「${newTab.title}」を作成しました。`);
+    notify('info', `オリジナル進捗タブ「${newTab.title}」を作成しました。`);
   }
 
   function handleUpdateCurrentTab(nextTab: CustomTab) {
@@ -156,7 +173,7 @@ export function App() {
       {
         title: 'オリジナルタブを削除しますか？',
         message: `タブ「${targetTitle}」（配下の進捗ノード ${nodeCount} 件を含む）を削除します。この操作は取り消せません。`,
-        confirmLabel: 'タブを削除する',
+        confirmLabel: 'タブを削除',
         tone: 'danger',
       },
       () => {
@@ -175,28 +192,26 @@ export function App() {
   function handleAddNode(parentId: 'root' | string) {
     if (!currentTab) return;
     const parentNode = parentId === 'root' ? null : currentTab.nodes.find((n) => n.id === parentId);
-    const targetX = parentNode?.editorPosition ? parentNode.editorPosition.x + 240 : 260;
+    const targetX = parentNode?.editorPosition ? parentNode.editorPosition.x + 224 : 244;
     const siblings = currentTab.nodes.filter((n) => n.parentId === parentId);
-    let targetY = parentNode?.editorPosition ? parentNode.editorPosition.y : 24;
+    let targetY = parentNode?.editorPosition ? parentNode.editorPosition.y : 36;
     if (siblings.length > 0) {
-      const maxSiblingY = Math.max(...siblings.map((s) => s.editorPosition?.y ?? 24));
-      targetY = maxSiblingY + 144;
+      const maxSiblingY = Math.max(...siblings.map((s) => s.editorPosition?.y ?? 36));
+      targetY = maxSiblingY + 132;
     }
-    // 同じ列付近の他ノードとも重ならないようにY座標を自動シフト
     while (
       currentTab.nodes.some((n) => {
         const p = n.editorPosition;
-        return p && Math.abs(p.x - targetX) < 180 && Math.abs(p.y - targetY) < 116;
+        return p && Math.abs(p.x - targetX) < 176 && Math.abs(p.y - targetY) < 108;
       })
     ) {
-      targetY += 144;
+      targetY += 132;
     }
-    const basePos = { x: targetX, y: targetY };
 
     const newNode = createEmptyNode(
       parentId,
       currentTab.nodes.map((n) => n.id),
-      basePos,
+      { x: targetX, y: targetY },
     );
     handleUpdateCurrentTab({
       ...currentTab,
@@ -242,7 +257,7 @@ export function App() {
       id: copyId,
       title: `${src.title} (複製)`,
       editorPosition: src.editorPosition
-        ? { x: src.editorPosition.x + 30, y: src.editorPosition.y + 90 }
+        ? { x: src.editorPosition.x + 30, y: src.editorPosition.y + 96 }
         : { x: 260, y: 120 },
     };
     handleUpdateCurrentTab({
@@ -262,7 +277,7 @@ export function App() {
       .map((n) => (n.parentId === nodeId ? { ...n, parentId: target.parentId } : n));
     handleUpdateCurrentTab({ ...currentTab, nodes: nextNodes });
     setSelectedNodeId('root');
-    notify('info', `進捗ノード「${target.title}」を削除しました（子ノードは親へ自動再接続済み）。`);
+    notify('info', `進捗ノード「${target.title}」を削除しました（子ノードは親へ再接続済み）。`);
   }
 
   function handleAutoLayout() {
@@ -297,11 +312,49 @@ export function App() {
     setActiveView('settings');
   }
 
-  // プロジェクトJSONのエクスポート・インポート・サンプル切替
+  // プロジェクトJSONのエクスポート・インポート・サンプル切替・初期化
   function handleExportJson() {
     const fileName = `${project.pack.namespace || 'advancement'}-project.json`;
     triggerFileDownload(`${JSON.stringify(project, null, 2)}\n`, fileName, 'application/json; charset=utf-8');
     notify('success', `プロジェクトJSONを保存しました: ${fileName}`);
+  }
+
+  function handleTriggerJsonUpload() {
+    jsonUploadRef.current?.click();
+  }
+
+  function handleRequestLoadSample() {
+    requestConfirm(
+      {
+        title: 'サンプルプロジェクトを読み込みますか？',
+        message: '現在の編集内容はサンプルプロジェクトで上書きされます。必要に応じて先に「JSON保存」でバックアップしてください。',
+        confirmLabel: 'サンプルを読み込む',
+        tone: 'primary',
+      },
+      () => {
+        setProject(getInitialSampleProject());
+        setActiveTabIndex(0);
+        setSelectedNodeId('root');
+        notify('info', 'サンプルプロジェクトを読み込みました。');
+      },
+    );
+  }
+
+  function handleRequestResetProject() {
+    requestConfirm(
+      {
+        title: 'プロジェクトを新規初期化しますか？',
+        message: '作成したオリジナル進捗タブ・外部パック・各種設定がすべて初期状態へリセットされます。この操作は取り消せません。',
+        confirmLabel: '初期化する',
+        tone: 'danger',
+      },
+      () => {
+        setProject(createDefaultProject(project.pack.targetVersion));
+        setActiveTabIndex(0);
+        setSelectedNodeId('root');
+        notify('info', 'プロジェクトを初期状態へリセットしました。');
+      },
+    );
   }
 
   async function handleImportJsonFile(file: File) {
@@ -333,7 +386,7 @@ export function App() {
       setShowValidationDrawer(true);
       notify(
         'error',
-        `バリデーションエラーが ${validation.errors.length} 件あるためビルドできません。上部のエラー一覧から修正してください。`,
+        `バリデーションエラーが ${validation.errors.length} 件あるため書き出せません。検証レポートから修正してください。`,
       );
       return;
     }
@@ -344,12 +397,19 @@ export function App() {
       triggerFileDownload(zipBytes, fileName, 'application/zip');
       notify(
         'success',
-        `データパックZIPを生成しました: ${fileName}（対象: ${generated.stats.targetVersion} / 総進捗 ${generated.stats.totalTrackedAdvancements}件 / ${generated.stats.fileCount}ファイル / ${Math.round(zipBytes.byteLength / 1024)} KB）`,
+        `データパックZIPを書き出しました: ${fileName}（${generated.stats.targetVersion} / 総進捗 ${generated.stats.totalTrackedAdvancements}件 / ${Math.round(zipBytes.byteLength / 1024)} KB）`,
       );
     } catch (err) {
-      notify('error', `ZIP生成エラー: ${err instanceof Error ? err.message : String(err)}`);
+      notify('error', `ZIP書き出しエラー: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
+
+  const statusTone = !validation.valid ? 'error' : validation.warnings.length > 0 ? 'warn' : 'ok';
+  const statusLabel = !validation.valid
+    ? `エラー ${validation.errors.length}`
+    : validation.warnings.length > 0
+      ? `警告 ${validation.warnings.length}`
+      : `${totalTrackedCount} 進捗`;
 
   return (
     <div className="app-shell">
@@ -357,21 +417,72 @@ export function App() {
         メインコンテンツへスキップ
       </a>
 
-      {/* トップバー */}
+      {/* 単一統合ワークベンチヘッダー */}
       <header className="topbar">
-        <div className="topbar-brand">
-          <div className="brand-mark" aria-hidden="true">AS</div>
-          <div>
+        <div className="topbar-left">
+          <div className="topbar-brand">
+            <span className="brand-mark">
+              <BrandMarkIcon />
+            </span>
             <h1 className="brand-title">Advancement Share Studio</h1>
-            <p className="brand-subtitle">
-              Minecraft Java Edition 1.21.6 - 26.4 共有進捗GUI・オリジナル進捗ビルダー
-            </p>
           </div>
+
+          <span className="topbar-divider" aria-hidden="true" />
+
+          <nav className="nav-tabs" aria-label="ワークスペース">
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeView === 'editor' ? 'page' : undefined}
+              onClick={() => setActiveView('editor')}
+            >
+              <TreeIcon className="nav-icon" />
+              <span>ツリー編集</span>
+              <span className="nav-count">{totalCustomNodes}</span>
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeView === 'settings' ? 'page' : undefined}
+              onClick={() => setActiveView('settings')}
+            >
+              <SlidersIcon className="nav-icon" />
+              <span>基本設定</span>
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeView === 'external' ? 'page' : undefined}
+              onClick={() => setActiveView('external')}
+            >
+              <ArchiveIcon className="nav-icon" />
+              <span>外部ZIP</span>
+              <span className="nav-count">{totalExternalNodes}</span>
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeView === 'ai' ? 'page' : undefined}
+              onClick={() => setActiveView('ai')}
+            >
+              <FileCodeIcon className="nav-icon" />
+              <span>AI連携</span>
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeView === 'guide' ? 'page' : undefined}
+              onClick={() => setActiveView('guide')}
+            >
+              <BookOpenIcon className="nav-icon" />
+              <span>使い方</span>
+            </button>
+          </nav>
         </div>
 
         <div className="topbar-controls">
           <div className="version-pill">
-            <label htmlFor="mc-version-select">MC Ver</label>
+            <label htmlFor="mc-version-select">MC</label>
             <select
               id="mc-version-select"
               value={project.pack.targetVersion}
@@ -395,81 +506,21 @@ export function App() {
 
           <button
             type="button"
-            className={`status-chip ${!validation.valid ? 'error' : validation.warnings.length > 0 ? 'warn' : 'ok'}`}
+            className={`status-indicator ${statusTone}`}
             aria-expanded={isValidationDrawerOpen}
             aria-controls={hasValidationIssues ? validationDrawerId : undefined}
             onClick={() => {
               if (!hasValidationIssues) {
-                notify('info', 'バリデーションエラーおよび警告はありません。そのままデータパックを生成できます。');
+                notify('info', '検証エラーおよび警告はありません。そのままデータパックを書き出せます。');
                 return;
               }
               setShowValidationDrawer((v) => !v);
             }}
           >
-            {!validation.valid
-              ? `エラー ${validation.errors.length}件`
-              : validation.warnings.length > 0
-                ? `警告 ${validation.warnings.length}件`
-                : `検証OK (${versionProfile.expectedVanillaAdvancementCount + totalCustomNodes + totalExternalNodes}進捗)`}
+            <span className={`status-dot ${statusTone}`} aria-hidden="true" />
+            <span className="tabular">{statusLabel}</span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() =>
-              requestConfirm(
-                {
-                  title: 'サンプルプロジェクトを読み込みますか？',
-                  message: '現在の編集内容はサンプルプロジェクトで上書きされます。必要に応じて先に「JSON保存」でバックアップしてください。',
-                  confirmLabel: 'サンプルを読み込む',
-                  tone: 'primary',
-                },
-                () => {
-                  setProject(getInitialSampleProject());
-                  setActiveTabIndex(0);
-                  setSelectedNodeId('root');
-                  notify('info', 'サンプルプロジェクトを読み込みました。');
-                },
-              )
-            }
-          >
-            サンプル読込
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() =>
-              requestConfirm(
-                {
-                  title: 'プロジェクトを新規初期化しますか？',
-                  message: '作成したオリジナル進捗タブ・外部パック・各種設定がすべて初期状態へリセットされます。この操作は取り消せません。',
-                  confirmLabel: '初期化する',
-                  tone: 'danger',
-                },
-                () => {
-                  setProject(createDefaultProject(project.pack.targetVersion));
-                  setActiveTabIndex(0);
-                  setSelectedNodeId('root');
-                  notify('info', 'プロジェクトを初期状態へリセットしました。');
-                },
-              )
-            }
-          >
-            新規初期化
-          </button>
-
-          <button type="button" className="btn btn-sm" onClick={handleExportJson}>
-            JSON保存
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => jsonUploadRef.current?.click()}
-          >
-            JSON読込
-          </button>
           <input
             ref={jsonUploadRef}
             type="file"
@@ -483,56 +534,11 @@ export function App() {
           />
 
           <button type="button" className="btn btn-primary" onClick={handleBuildZip}>
-            データパック (.zip) を生成
+            <DownloadIcon />
+            <span>データパック書き出し</span>
           </button>
         </div>
       </header>
-
-      {/* ナビゲーション */}
-      <nav className="nav-tabs" aria-label="ワークスペース">
-        <button
-          type="button"
-          className="nav-tab"
-          aria-current={activeView === 'editor' ? 'page' : undefined}
-          onClick={() => setActiveView('editor')}
-        >
-          進捗ツリーエディタ
-          <span className="nav-badge">{totalCustomNodes}</span>
-        </button>
-        <button
-          type="button"
-          className="nav-tab"
-          aria-current={activeView === 'settings' ? 'page' : undefined}
-          onClick={() => setActiveView('settings')}
-        >
-          基本・共有設定
-        </button>
-        <button
-          type="button"
-          className="nav-tab"
-          aria-current={activeView === 'external' ? 'page' : undefined}
-          onClick={() => setActiveView('external')}
-        >
-          外部ZIP取込
-          <span className="nav-badge">{totalExternalNodes}</span>
-        </button>
-        <button
-          type="button"
-          className="nav-tab"
-          aria-current={activeView === 'ai' ? 'page' : undefined}
-          onClick={() => setActiveView('ai')}
-        >
-          AIで作成 (単一MD)
-        </button>
-        <button
-          type="button"
-          className="nav-tab"
-          aria-current={activeView === 'guide' ? 'page' : undefined}
-          onClick={() => setActiveView('guide')}
-        >
-          導入・使い方
-        </button>
-      </nav>
 
       {/* バリデーションエラー・警告ドロワー */}
       {isValidationDrawerOpen ? (
@@ -546,7 +552,8 @@ export function App() {
               検証レポート: エラー {validation.errors.length}件 / 警告 {validation.warnings.length}件
             </h2>
             <button type="button" className="btn btn-sm" onClick={() => setShowValidationDrawer(false)}>
-              閉じる
+              <CloseIcon />
+              <span>閉じる</span>
             </button>
           </div>
           <ul className="validation-list">
@@ -576,51 +583,96 @@ export function App() {
       <main id="main-workspace" className="main-workspace" tabIndex={-1}>
         {activeView === 'editor' ? (
           <div className="editor-layout">
-            {/* 左サイドバー: タブ一覧 */}
-            <aside className="sidebar-pane" aria-label="オリジナル進捗タブ一覧">
-              <div className="pane-header">
-                <h2 className="pane-title">オリジナルタブ ({project.customTabs.length})</h2>
-                <button type="button" className="btn btn-sm btn-accent" onClick={handleAddTab}>
-                  + タブ追加
-                </button>
-              </div>
-
-              {project.customTabs.length === 0 ? (
-                <div className="empty-state">
-                  <p className="empty-state-message">オリジナル進捗タブがありません。</p>
-                  <button type="button" className="btn btn-sm btn-primary" onClick={handleAddTab}>
-                    + 最初のタブを作成
+            {/* 左サイドバー: タブ一覧 + プロジェクト操作 */}
+            <aside className="sidebar-pane" aria-label="オリジナル進捗タブとプロジェクト操作">
+              <div className="sidebar-section">
+                <div className="sidebar-section-header">
+                  <h2 className="pane-title">オリジナルタブ</h2>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={handleAddTab}>
+                    <PlusIcon />
+                    <span>追加</span>
                   </button>
                 </div>
-              ) : (
-                <div className="tab-list">
-                  {project.customTabs.map((tab, idx) => (
-                    <button
-                      key={`${tab.id}-${idx}`}
-                      type="button"
-                      className="tab-card"
-                      aria-current={idx === safeTabIndex ? 'true' : undefined}
-                      onClick={() => {
-                        setActiveTabIndex(idx);
-                        setSelectedNodeId('root');
-                      }}
-                    >
-                      <div>
-                        <div className="tab-card-title">{tab.title || '(無題タブ)'}</div>
-                        <div className="tab-card-meta">
-                          {tab.id} / {tab.nodes.length}件
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
 
-              <div className="form-section sidebar-hint-section">
-                <h3 className="form-section-title">クイック案内</h3>
-                <p className="field-hint">
-                  キャンバス上のノードはドラッグまたは矢印キーで配置を調整でき、選択すると右パネルでノーコード編集できます。自然言語で一括作成したい場合は上部メニュー「AIで作成 (単一MD)」をご利用ください。
-                </p>
+                {project.customTabs.length === 0 ? (
+                  <div className="empty-state empty-state-compact">
+                    <p className="empty-state-message">オリジナル進捗タブがありません。</p>
+                    <button type="button" className="btn btn-sm" onClick={handleAddTab}>
+                      <PlusIcon />
+                      <span>最初のタブを作成</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="tab-list">
+                    {project.customTabs.map((tab, idx) => (
+                      <button
+                        key={`${tab.id}-${idx}`}
+                        type="button"
+                        className="tab-card"
+                        aria-current={idx === safeTabIndex ? 'true' : undefined}
+                        onClick={() => {
+                          setActiveTabIndex(idx);
+                          setSelectedNodeId('root');
+                        }}
+                      >
+                        <span className="tab-card-dot" aria-hidden="true" />
+                        <span className="tab-card-body">
+                          <span className="tab-card-title">{tab.title || '無題タブ'}</span>
+                          <span className="tab-card-meta">{tab.id}</span>
+                        </span>
+                        <span className="tab-card-count tabular">{tab.nodes.length}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="sidebar-section sidebar-section-divided">
+                <h2 className="pane-title">プロジェクト</h2>
+                <div className="sidebar-action-list">
+                  <button type="button" className="sidebar-row-btn" onClick={handleExportJson}>
+                    <SaveIcon />
+                    <span>JSON保存</span>
+                  </button>
+                  <button type="button" className="sidebar-row-btn" onClick={handleTriggerJsonUpload}>
+                    <UploadIcon />
+                    <span>JSON読込</span>
+                  </button>
+                  <button type="button" className="sidebar-row-btn" onClick={handleRequestLoadSample}>
+                    <FileTextIcon />
+                    <span>サンプル読込</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="sidebar-row-btn sidebar-row-danger"
+                    onClick={handleRequestResetProject}
+                  >
+                    <RotateCcwIcon />
+                    <span>新規初期化</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="sidebar-footer">
+                <div className="shortcut-row">
+                  <span>ノード移動</span>
+                  <span className="shortcut-keys">
+                    <kbd>矢印</kbd>
+                  </span>
+                </div>
+                <div className="shortcut-row">
+                  <span>大きく移動</span>
+                  <span className="shortcut-keys">
+                    <kbd>Shift</kbd>
+                    <kbd>矢印</kbd>
+                  </span>
+                </div>
+                <div className="shortcut-row">
+                  <span>確認を閉じる</span>
+                  <span className="shortcut-keys">
+                    <kbd>Esc</kbd>
+                  </span>
+                </div>
               </div>
             </aside>
 
@@ -639,16 +691,18 @@ export function App() {
             ) : (
               <section className="canvas-pane canvas-pane-empty">
                 <div className="empty-state empty-state-card">
-                  <h2 className="empty-state-heading">オリジナル進捗を作成してみましょう</h2>
+                  <h2 className="empty-state-heading">オリジナル進捗ツリーを作成</h2>
                   <p>
-                    バニラ進捗の共有GUIだけで使う場合はこのまま右上の「データパック (.zip) を生成」を押すだけで完成します。オリジナル進捗を追加するには左の「+ タブ追加」または「AIで作成 (単一MD)」をご利用ください。
+                    バニラ進捗の共有GUIのみで利用する場合は、右上の「データパック書き出し」からそのまま生成できます。オリジナル進捗を追加するにはタブを作成するか、AI連携から取り込んでください。
                   </p>
                   <div className="empty-state-actions">
                     <button type="button" className="btn btn-primary" onClick={handleAddTab}>
-                      + オリジナルタブを追加
+                      <PlusIcon />
+                      <span>オリジナルタブを追加</span>
                     </button>
-                    <button type="button" className="btn btn-accent" onClick={() => setActiveView('ai')}>
-                      AIで自然言語作成する
+                    <button type="button" className="btn" onClick={() => setActiveView('ai')}>
+                      <FileCodeIcon />
+                      <span>AI連携で作成</span>
                     </button>
                   </div>
                 </div>
@@ -676,7 +730,14 @@ export function App() {
         ) : null}
 
         {activeView === 'settings' ? (
-          <SettingsView project={project} onChange={setProject} />
+          <SettingsView
+            project={project}
+            onChange={setProject}
+            onExportJson={handleExportJson}
+            onImportJson={handleTriggerJsonUpload}
+            onLoadSample={handleRequestLoadSample}
+            onResetProject={handleRequestResetProject}
+          />
         ) : null}
 
         {activeView === 'external' ? (
@@ -726,11 +787,9 @@ export function App() {
         </div>
         {banner && !pendingConfirm ? (
           <div key={banner.id} className={`toast-banner ${banner.type}`}>
-            <span className="toast-badge" aria-hidden="true">
-              {banner.type === 'error' ? 'ERROR' : banner.type === 'success' ? 'OK' : 'INFO'}
-            </span>
+            <span className={`status-dot ${banner.type === 'success' ? 'ok' : banner.type}`} aria-hidden="true" />
             <span className="toast-text">{banner.text}</span>
-            <button type="button" className="btn btn-sm" onClick={() => setBanner(null)}>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setBanner(null)}>
               閉じる
             </button>
           </div>

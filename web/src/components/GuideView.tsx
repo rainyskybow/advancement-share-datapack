@@ -33,7 +33,7 @@ export function GuideView({ project, onNotify }: GuideViewProps) {
             <h2>1. Minecraft サーバーへの導入手順</h2>
             <p>対応環境: Minecraft Java Edition 1.21.6 - 26.4（バニラ / Paper / Spigot / Fabric、クライアントMOD不要）</p>
             <ol className="guide-list">
-              <li>画面右上の「データパック (.zip) を生成」ボタンをクリックして <code className="mono">.zip</code> ファイルをダウンロードします。</li>
+              <li>画面右上の「データパック書き出し」ボタンをクリックして <code className="mono">.zip</code> ファイルをダウンロードします。</li>
               <li>サーバーの <code className="mono">&lt;ワールドフォルダ&gt;/datapacks/</code> へダウンロードした <code className="mono">.zip</code> をそのまま配置します（解凍不要）。</li>
               <li><strong>サーバーを再起動</strong>（シングルプレイの場合はワールドを開き直し）します。公式 Dialog レジストリをクライアントへ反映するため、初回導入時は再起動を推奨します。</li>
               <li>既存ワールドへの途中導入時は、OP権限で <code className="mono">/function {ns}:admin/rescan</code> を実行すると過去の達成進捗を取り込めます。</li>

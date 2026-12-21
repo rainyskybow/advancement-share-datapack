@@ -1,6 +1,7 @@
 /**
  * インタラクティブな進捗ツリービジュアルエディタキャンバス。
- * ルート進捗から枝分かれする親子構造を SVG 直角コネクタで描画し、
+ * 16px 製図盤グリッド上に Minecraft 進捗フレーム造形（起点・タスク・目標・挑戦）と
+ * SVG 直角コネクタ（接続点アンカー付き）を描画し、
  * ポインタドラッグ（主ボタン限定・pointer capture・touch-action 制御）、
  * キーボード矢印キー移動、単一ポインタ向け移動ボタン、ズーム・自動整列・子ノード追加を提供します。
  */
@@ -11,7 +12,26 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { CustomAdvancementNode, CustomTab, ValidationIssue } from '@advancement-share/core';
+import type {
+  AdvancementFrame,
+  CustomAdvancementNode,
+  CustomTab,
+  ValidationIssue,
+} from '@advancement-share/core';
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  FrameChallengeIcon,
+  FrameGoalIcon,
+  FrameRootIcon,
+  FrameTaskIcon,
+  LayoutAlignIcon,
+  PlusIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from './Icons.js';
 
 interface TreeCanvasProps {
   tab: CustomTab;
@@ -24,12 +44,30 @@ interface TreeCanvasProps {
   onAutoLayout: () => void;
 }
 
-const NODE_W = 192;
-const NODE_H = 104;
-const ROOT_X = 28;
-const ROOT_Y = 200;
+const NODE_W = 184;
+const NODE_H = 100;
+const ROOT_X = 20;
+const DEFAULT_ROOT_Y = 120;
 const DRAG_THRESHOLD_PX = 4;
 const KEYBOARD_STEP_PX = 20;
+
+const FRAME_LABEL: Readonly<Record<AdvancementFrame, string>> = {
+  task: 'タスク',
+  goal: '目標',
+  challenge: '挑戦',
+};
+
+function renderFrameGlyph(frame: AdvancementFrame) {
+  switch (frame) {
+    case 'goal':
+      return <FrameGoalIcon className="frame-glyph" />;
+    case 'challenge':
+      return <FrameChallengeIcon className="frame-glyph" />;
+    case 'task':
+    default:
+      return <FrameTaskIcon className="frame-glyph" />;
+  }
+}
 
 export function TreeCanvas({
   tab,
@@ -89,21 +127,34 @@ export function TreeCanvas({
 
   // ノード位置マップ（未設定時はフォールバック座標を割当）
   const positionMap = new Map<string, { x: number; y: number }>();
-  positionMap.set('root', { x: ROOT_X, y: ROOT_Y });
 
-  let maxX = 860;
-  let maxY = 520;
+  let maxX = 660;
+  let maxY = 480;
+  const rootChildYs: number[] = [];
   tab.nodes.forEach((node: CustomAdvancementNode, idx: number) => {
     const pos = node.editorPosition ?? {
-      x: 260 + (idx % 3) * 230,
-      y: 40 + Math.floor(idx / 3) * 124,
+      x: ROOT_X + 224 + (idx % 3) * 224,
+      y: 36 + Math.floor(idx / 3) * 132,
     };
     const safeX = Math.max(20, pos.x);
     const safeY = Math.max(20, pos.y);
     positionMap.set(node.id, { x: safeX, y: safeY });
-    maxX = Math.max(maxX, safeX + NODE_W + 120);
-    maxY = Math.max(maxY, safeY + NODE_H + 120);
+    if (node.parentId === 'root') {
+      rootChildYs.push(safeY);
+    }
+    maxX = Math.max(maxX, safeX + NODE_W + 64);
+    maxY = Math.max(maxY, safeY + NODE_H + 96);
   });
+
+  const rootY =
+    rootChildYs.length > 0
+      ? Math.max(
+          20,
+          Math.round((Math.min(...rootChildYs) + Math.max(...rootChildYs)) / 2),
+        )
+      : DEFAULT_ROOT_Y;
+  positionMap.set('root', { x: ROOT_X, y: rootY });
+  maxY = Math.max(maxY, rootY + NODE_H + 96);
 
   function announceMove(nodeTitle: string, directionLabel: string) {
     if (announceTimerRef.current !== null) {
@@ -223,16 +274,19 @@ export function TreeCanvas({
     <section className="canvas-pane" aria-label="進捗ツリービジュアルエディタ">
       <div className="canvas-toolbar">
         <div className="canvas-toolbar-group">
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => onAddNode(selectedId)}>
-            + {selectedId === 'root' ? 'ルート直下に進捗を追加' : '選択ノードの子を追加'}
+          <button type="button" className="btn btn-sm btn-canvas-add" onClick={() => onAddNode(selectedId)}>
+            <PlusIcon />
+            <span>{selectedId === 'root' ? '進捗を追加' : '子ノード追加'}</span>
           </button>
           {selectedId !== 'root' ? (
-            <button type="button" className="btn btn-sm" onClick={() => onAddNode('root')}>
-              + ルート直下に追加
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => onAddNode('root')}>
+              <PlusIcon />
+              <span>ルート直下</span>
             </button>
           ) : null}
-          <button type="button" className="btn btn-sm" onClick={onAutoLayout}>
-            ツリー自動整列
+          <button type="button" className="btn btn-sm btn-ghost" onClick={onAutoLayout}>
+            <LayoutAlignIcon />
+            <span>整列</span>
           </button>
         </div>
 
@@ -241,66 +295,72 @@ export function TreeCanvas({
             <div className="nudge-group" role="group" aria-label="選択ノードの位置移動">
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm btn-ghost btn-icon"
                 aria-label={`「${selectedCustomNode.title || selectedCustomNode.id}」を左へ移動`}
+                title="左へ移動"
                 onClick={() => nudgeNode(selectedCustomNode.id, -KEYBOARD_STEP_PX, 0, '左')}
               >
-                左
+                <ArrowLeftIcon />
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm btn-ghost btn-icon"
                 aria-label={`「${selectedCustomNode.title || selectedCustomNode.id}」を上へ移動`}
+                title="上へ移動"
                 onClick={() => nudgeNode(selectedCustomNode.id, 0, -KEYBOARD_STEP_PX, '上')}
               >
-                上
+                <ArrowUpIcon />
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm btn-ghost btn-icon"
                 aria-label={`「${selectedCustomNode.title || selectedCustomNode.id}」を下へ移動`}
+                title="下へ移動"
                 onClick={() => nudgeNode(selectedCustomNode.id, 0, KEYBOARD_STEP_PX, '下')}
               >
-                下
+                <ArrowDownIcon />
               </button>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm btn-ghost btn-icon"
                 aria-label={`「${selectedCustomNode.title || selectedCustomNode.id}」を右へ移動`}
+                title="右へ移動"
                 onClick={() => nudgeNode(selectedCustomNode.id, KEYBOARD_STEP_PX, 0, '右')}
               >
-                右
+                <ArrowRightIcon />
               </button>
             </div>
           ) : null}
 
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-label="縮小（キャンバス表示倍率を下げる）"
-            onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.1).toFixed(1))))}
-          >
-            縮小
-          </button>
-          <span className="mono" aria-live="polite">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-label="拡大（キャンバス表示倍率を上げる）"
-            onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(1))))}
-          >
-            拡大
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            aria-label="100%（キャンバス表示倍率をリセット）"
-            onClick={() => setZoom(1)}
-          >
-            100%
-          </button>
+          <div className="zoom-group" role="group" aria-label="キャンバス表示倍率">
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost btn-icon"
+              aria-label="縮小（キャンバス表示倍率を下げる）"
+              title="縮小"
+              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.1).toFixed(1))))}
+            >
+              <ZoomOutIcon />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost canvas-zoom-reset mono tabular"
+              aria-label={`${Math.round(zoom * 100)}%（クリックで表示倍率を100%へリセット）`}
+              title="100%へリセット"
+              onClick={() => setZoom(1)}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost btn-icon"
+              aria-label="拡大（キャンバス表示倍率を上げる）"
+              title="拡大"
+              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(1))))}
+            >
+              <ZoomInIcon />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -313,7 +373,7 @@ export function TreeCanvas({
 
       <div className="canvas-viewport">
         <div className="canvas-stage" style={stageStyle}>
-          {/* 親子接続エッジ（Minecraft進捗ツリー風の直角コネクタ線・装飾要素） */}
+          {/* 親子接続エッジ（Minecraft 進捗ツリー風の直角コネクタ線・接続アンカー付き） */}
           <svg className="tree-edges-svg" width={maxX} height={maxY} aria-hidden="true">
             {tab.nodes.map((node) => {
               const fromPos = positionMap.get(node.parentId);
@@ -328,12 +388,15 @@ export function TreeCanvas({
               const isHighlighted = selectedId === node.id || selectedId === node.parentId;
 
               return (
-                <path
-                  key={`${node.parentId}->${node.id}`}
-                  className={isHighlighted ? 'tree-edge active' : 'tree-edge'}
-                  d={`M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`}
-                  fill="none"
-                />
+                <g key={`${node.parentId}->${node.id}`} className={isHighlighted ? 'tree-edge-group active' : 'tree-edge-group'}>
+                  <path
+                    className={isHighlighted ? 'tree-edge active' : 'tree-edge'}
+                    d={`M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`}
+                    fill="none"
+                  />
+                  <circle className={isHighlighted ? 'tree-anchor active' : 'tree-anchor'} cx={x1} cy={y1} r={2.5} />
+                  <circle className={isHighlighted ? 'tree-anchor active' : 'tree-anchor'} cx={x2} cy={y2} r={2.5} />
+                </g>
               );
             })}
           </svg>
@@ -343,20 +406,23 @@ export function TreeCanvas({
             type="button"
             className={`tree-node root-node${selectedId === 'root' ? ' selected' : ''}${rootHasError ? ' has-error' : ''}`}
             aria-current={selectedId === 'root' ? 'true' : undefined}
-            style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${ROOT_Y}px` } as CSSProperties}
+            style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${rootY}px` } as CSSProperties}
             onClick={() => {
               if (!dragStateRef.current) onSelect('root');
             }}
           >
             <span className="node-top-row">
-              <span className="frame-tag root">ROOT</span>
-              <span className="mono">{tab.nodes.length}件</span>
+              <span className="frame-tag root">
+                <FrameRootIcon className="frame-glyph" />
+                <span>起点</span>
+              </span>
+              <span className="node-count mono tabular">{tab.nodes.length}件</span>
             </span>
-            <span className="node-title">{tab.title || '(タイトル未入力)'}</span>
+            <span className="node-title">{tab.title || '無題タブ'}</span>
             <span className="node-icon-id">{tab.icon}</span>
             <span className="node-footer">
               <span className="mono">{tab.id}</span>
-              <span>起点タブ</span>
+              <span>ルート</span>
             </span>
           </button>
 
@@ -386,10 +452,13 @@ export function TreeCanvas({
                 onKeyDown={(e) => handleNodeKeyDown(e, node.id)}
               >
                 <span className="node-top-row">
-                  <span className={`frame-tag ${node.frame}`}>{node.frame.toUpperCase()}</span>
-                  <span className="mono">条件 {node.criteria.length}</span>
+                  <span className={`frame-tag ${node.frame}`}>
+                    {renderFrameGlyph(node.frame)}
+                    <span>{FRAME_LABEL[node.frame]}</span>
+                  </span>
+                  <span className="node-count mono tabular">条件 {node.criteria.length}</span>
                 </span>
-                <span className="node-title">{node.title || '(タイトル未入力)'}</span>
+                <span className="node-title">{node.title || '無題ノード'}</span>
                 <span className="node-icon-id">{node.icon}</span>
                 <span className="node-footer">
                   <span className="mono">{node.id}</span>

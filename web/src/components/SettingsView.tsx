@@ -1,5 +1,6 @@
 /**
- * パック基本設定・ゲーム内GUI起動導線・Lキー共有同期・バニラ進捗監視設定画面。
+ * パック基本設定・バージョン仕様ストリップ・ゲーム内GUI起動導線・
+ * Lキー共有同期・バニラ進捗監視設定画面。
  */
 
 import { useId, useState } from 'react';
@@ -10,18 +11,42 @@ import {
   getVersionProfile,
 } from '@advancement-share/core';
 import type {
+  AdvancementFrame,
   AdvancementProject,
   GuiLanguage,
   SupportedMinecraftVersion,
   VanillaCategoryKey,
 } from '@advancement-share/core';
+import {
+  FileTextIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  UploadIcon,
+} from './Icons.js';
 
 interface SettingsViewProps {
   project: AdvancementProject;
   onChange: (next: AdvancementProject) => void;
+  onExportJson: () => void;
+  onImportJson: () => void;
+  onLoadSample: () => void;
+  onResetProject: () => void;
 }
 
-export function SettingsView({ project, onChange }: SettingsViewProps) {
+const FRAME_LABELS: Readonly<Record<AdvancementFrame, string>> = {
+  task: 'タスク',
+  goal: '目標',
+  challenge: '挑戦',
+};
+
+export function SettingsView({
+  project,
+  onChange,
+  onExportJson,
+  onImportJson,
+  onLoadSample,
+  onResetProject,
+}: SettingsViewProps) {
   const [previewCat, setPreviewCat] = useState<VanillaCategoryKey>('story');
   const idPrefix = useId();
   const profile = getVersionProfile(project.pack.targetVersion);
@@ -47,11 +72,53 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
     });
   };
 
+  const enabledVanillaCount = VANILLA_CATEGORIES.reduce((acc, cat) => {
+    if (!project.settings.vanillaCategories[cat.key]) return acc;
+    return acc + getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
+  }, 0);
+  const totalCustomNodes = project.customTabs.reduce((acc, t) => acc + t.nodes.length, 0);
+  const totalExternalNodes = project.externalPacks.reduce((acc, p) => acc + p.entries.length, 0);
+
+  const packFormatSpec =
+    profile.packFormatMode === 'legacy'
+      ? `pack_format ${profile.dataPackFormat[0]}`
+      : `[${profile.dataPackFormat.join(', ')}]`;
+  const packFormatSub =
+    profile.packFormatMode === 'legacy' ? '従来パック形式' : 'min / max_format';
+
   const catalogCaptionId = fid('vanilla-catalog-caption');
 
   return (
     <div className="page-scroll">
       <div className="page-container">
+        {/* バージョン互換仕様ストリップ（Moment #2） */}
+        <section className="spec-strip" aria-label="対象バージョン互換仕様サマリー">
+          <div className="spec-cell">
+            <span className="spec-label">対象バージョン</span>
+            <span className="spec-value mono tabular">MC {project.pack.targetVersion}</span>
+            <span className="spec-meta">Predicate: {profile.predicateGeneration}</span>
+          </div>
+          <div className="spec-cell">
+            <span className="spec-label">Pack Format</span>
+            <span className="spec-value mono tabular">{packFormatSpec}</span>
+            <span className="spec-meta">{packFormatSub}</span>
+          </div>
+          <div className="spec-cell">
+            <span className="spec-label">通知ゲームルール</span>
+            <span className="spec-value mono">{profile.advancementMessageGamerule}</span>
+            <span className="spec-meta">共有同期時に自動制御</span>
+          </div>
+          <div className="spec-cell">
+            <span className="spec-label">監視バニラ進捗</span>
+            <span className="spec-value mono tabular">
+              {enabledVanillaCount} / {profile.expectedVanillaAdvancementCount} 件
+            </span>
+            <span className="spec-meta tabular">
+              独自 {totalCustomNodes} 件・外部 {totalExternalNodes} 件
+            </span>
+          </div>
+        </section>
+
         <div className="card-grid-2">
           {/* パック基本情報 */}
           <section className="panel">
@@ -89,7 +156,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                 onChange={(e) => updatePack({ namespace: e.target.value })}
               />
               <span id={fid('pack-namespace-hint')} className="field-hint">
-                OP管理コマンドは <code className="mono">/function {project.pack.namespace}:admin/menu</code> になります。
+                OP管理コマンド: <code className="mono">/function {project.pack.namespace}:admin/menu</code>
               </span>
             </div>
 
@@ -121,18 +188,13 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   const p = getVersionProfile(v);
                   return (
                     <option key={v} value={v}>
-                      {p.label} (バニラ進捗 {p.expectedVanillaAdvancementCount}件)
+                      {p.label}（バニラ進捗 {p.expectedVanillaAdvancementCount}件）
                     </option>
                   );
                 })}
               </select>
               <span id={fid('target-version-hint')} className="field-hint">
-                形式:{' '}
-                {profile.packFormatMode === 'legacy'
-                  ? `pack_format ${profile.dataPackFormat[0]}`
-                  : `min/max_format [${profile.dataPackFormat.join(', ')}]`}
-                {' / '}通知ルール: <code className="mono">{profile.advancementMessageGamerule}</code>
-                {' / '}Predicate世代: <code className="mono">{profile.predicateGeneration}</code>
+                形式: {packFormatSpec} / 通知ルール: <code className="mono">{profile.advancementMessageGamerule}</code>
               </span>
             </div>
           </section>
@@ -184,7 +246,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   onChange={(e) => updateSettings({ enableQuickActionsKey: e.target.checked })}
                 />
                 <label htmlFor={fid('quick-actions')}>
-                  Quick Actions キー（Gキー）にも登録する（任意オプション・既定OFF）
+                  Quick Actions キー（Gキー）にも登録する（任意・既定OFF）
                 </label>
               </div>
 
@@ -196,7 +258,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   onChange={(e) => updateSettings({ syncToPlayers: e.target.checked })}
                 />
                 <label htmlFor={fid('sync-players')}>
-                  Lキー進捗をサーバー全員へ自動付与する（ゲーム内OP画面でいつでも切替可）
+                  Lキー進捗をサーバー全員へ自動付与する（ゲーム内OP画面で切替可）
                 </label>
               </div>
 
@@ -270,7 +332,7 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
         <section className="panel">
           <h2>バニラ進捗の監視対象（{project.pack.targetVersion}: 計 {profile.expectedVanillaAdvancementCount}件）</h2>
           <p>
-            バニラ進捗JSONを一切上書きせず非侵襲で検知するため、他データパックと競合しません。チェックを外したカテゴリは監視・GUI表示から除外されます。
+            バニラ進捗JSONを上書きせず非侵襲で検知するため、他データパックと競合しません。チェックを外したカテゴリは監視・GUI表示から除外されます。
           </p>
 
           <fieldset className="checkbox-chip-fieldset">
@@ -287,8 +349,8 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                       checked={project.settings.vanillaCategories[cat.key]}
                       onChange={(e) => toggleVanillaCat(cat.key, e.target.checked)}
                     />
-                    <label htmlFor={chipId}>
-                      {cat.labelJa} ({count}件)
+                    <label htmlFor={chipId} className="tabular">
+                      {cat.labelJa}（{count}件）
                     </label>
                   </div>
                 );
@@ -297,12 +359,12 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
           </fieldset>
 
           <div className="catalog-filter-bar" role="group" aria-label="公式バニラ進捗カタログカテゴリ切替">
-            <span className="catalog-filter-label">公式バニラ進捗カタログ確認:</span>
+            <span className="catalog-filter-label">公式バニラ進捗カタログ</span>
             {VANILLA_CATEGORIES.map((cat) => (
               <button
                 key={cat.key}
                 type="button"
-                className={`btn btn-sm${previewCat === cat.key ? ' btn-accent' : ''}`}
+                className={`btn btn-sm btn-filter${previewCat === cat.key ? ' is-active' : ''}`}
                 aria-current={previewCat === cat.key ? 'true' : undefined}
                 onClick={() => setPreviewCat(cat.key)}
               >
@@ -334,12 +396,40 @@ export function SettingsView({ project, onChange }: SettingsViewProps) {
                   <tr key={item.id}>
                     <td className="mono" data-label="リソースID">{item.id}</td>
                     <td className="mono" data-label="アイコン">{item.icon}</td>
-                    <td data-label="種別">{item.frame}</td>
-                    <td className="mono" data-label="導入バージョン">{item.minVersion}</td>
+                    <td data-label="種別">{FRAME_LABELS[item.frame]}</td>
+                    <td className="mono tabular" data-label="導入バージョン">{item.minVersion}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* プロジェクトファイル操作 */}
+        <section className="panel panel-compact">
+          <div className="pane-header pane-header-wrap">
+            <div>
+              <h2>プロジェクトファイル管理</h2>
+              <p>編集内容はブラウザへ自動保存されます。バックアップや別環境への移行には JSON を利用してください。</p>
+            </div>
+            <div className="inline-actions inline-actions-wrap">
+              <button type="button" className="btn btn-sm" onClick={onExportJson}>
+                <SaveIcon />
+                <span>JSON保存</span>
+              </button>
+              <button type="button" className="btn btn-sm" onClick={onImportJson}>
+                <UploadIcon />
+                <span>JSON読込</span>
+              </button>
+              <button type="button" className="btn btn-sm" onClick={onLoadSample}>
+                <FileTextIcon />
+                <span>サンプル読込</span>
+              </button>
+              <button type="button" className="btn btn-sm btn-danger" onClick={onResetProject}>
+                <RotateCcwIcon />
+                <span>新規初期化</span>
+              </button>
+            </div>
           </div>
         </section>
       </div>

@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { CheckIcon, CopyIcon } from './Icons.js';
 
 interface CopyButtonProps {
   /** コピー対象の文字列（またはクリック時に遅延生成する関数） */
@@ -123,6 +124,7 @@ export function CopyButton({
         onClick={() => void handleCopy()}
         {...stateAttrs}
       >
+        {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
         <span>{label}</span>
         {targetName ? <span className="visually-hidden">（{targetName}）</span> : null}
       </button>

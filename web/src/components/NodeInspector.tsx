@@ -21,6 +21,7 @@ import {
   createDefaultCondition,
 } from '../data/presets.js';
 import { generateUniqueId } from '../utils/project-helpers.js';
+import { CopyIcon, PlusIcon, TrashIcon } from './Icons.js';
 import { ResourcePicker } from './ResourcePicker.js';
 
 interface NodeInspectorProps {
@@ -82,9 +83,10 @@ export function NodeInspector({
     return (
       <aside className="inspector-pane" aria-label="タブ設定インスペクタ">
         <div className="pane-header">
-          <h2 className="pane-title">タブ設定 (ルート進捗)</h2>
+          <h2 className="pane-title">タブ設定（ルート進捗）</h2>
           <button type="button" className="btn btn-sm btn-danger" onClick={onDeleteTab}>
-            タブを削除
+            <TrashIcon />
+            <span>タブを削除</span>
           </button>
         </div>
 
@@ -220,10 +222,12 @@ export function NodeInspector({
         <h2 className="pane-title">進捗ノード編集</h2>
         <div className="inline-actions">
           <button type="button" className="btn btn-sm" onClick={() => onDuplicateNode(node.id)}>
-            複製
+            <CopyIcon />
+            <span>複製</span>
           </button>
           <button type="button" className="btn btn-sm btn-danger" onClick={() => onDeleteNode(node.id)}>
-            削除
+            <TrashIcon />
+            <span>削除</span>
             <span className="visually-hidden">（進捗ノード {node.title || node.id}）</span>
           </button>
         </div>
@@ -354,9 +358,10 @@ export function NodeInspector({
       {/* 達成条件ビルダー */}
       <div className="form-section">
         <div className="form-section-title">
-          <h3>達成条件 ({node.criteria.length}件)</h3>
-          <button type="button" className="btn btn-sm btn-accent" onClick={handleAddCondition}>
-            + 条件を追加
+          <h3 className="tabular">達成条件（{node.criteria.length}件）</h3>
+          <button type="button" className="btn btn-sm" onClick={handleAddCondition}>
+            <PlusIcon />
+            <span>条件を追加</span>
           </button>
         </div>
 
@@ -440,14 +445,15 @@ export function NodeInspector({
           return (
             <div key={`${node.id}-${idx}-${cond.kind}`} className="condition-card">
               <div className="condition-card-header">
-                <strong className="condition-card-label">条件 #{idx + 1}</strong>
+                <strong className="condition-card-label tabular">条件 #{idx + 1}</strong>
                 <button
                   type="button"
                   className="btn btn-sm btn-danger"
                   disabled={node.criteria.length <= 1}
                   onClick={() => handleRemoveCondition(idx)}
                 >
-                  削除
+                  <TrashIcon />
+                  <span>削除</span>
                   <span className="visually-hidden">（条件 #{idx + 1}）</span>
                 </button>
               </div>
@@ -736,7 +742,7 @@ export function NodeInspector({
 
         <div className="field">
           <div className="form-section-title">
-            <span>付与アイテム ({rewards.items?.length ?? 0}件)</span>
+            <span className="tabular">付与アイテム（{rewards.items?.length ?? 0}件）</span>
             <button
               type="button"
               className="btn btn-sm"
@@ -746,7 +752,8 @@ export function NodeInspector({
                 })
               }
             >
-              + 追加
+              <PlusIcon />
+              <span>追加</span>
               <span className="visually-hidden">（付与アイテム）</span>
             </button>
           </div>
@@ -790,7 +797,8 @@ export function NodeInspector({
                         updateRewards({ items: next.length > 0 ? next : undefined });
                       }}
                     >
-                      削除
+                      <TrashIcon />
+                      <span>削除</span>
                       <span className="visually-hidden">（付与アイテム #{idx + 1}）</span>
                     </button>
                   </div>
@@ -802,7 +810,7 @@ export function NodeInspector({
 
         <div className="field">
           <div className="form-section-title">
-            <span>実行コマンド ({rewards.commands?.length ?? 0}件・先頭 / 不要)</span>
+            <span className="tabular">実行コマンド（{rewards.commands?.length ?? 0}件・先頭 / 不要）</span>
             <button
               type="button"
               className="btn btn-sm"
@@ -815,7 +823,8 @@ export function NodeInspector({
                 })
               }
             >
-              + 追加
+              <PlusIcon />
+              <span>追加</span>
               <span className="visually-hidden">（実行コマンド）</span>
             </button>
           </div>
@@ -847,7 +856,8 @@ export function NodeInspector({
                     updateRewards({ commands: next.length > 0 ? next : undefined });
                   }}
                 >
-                  削除
+                  <TrashIcon />
+                  <span>削除</span>
                   <span className="visually-hidden">（実行コマンド #{idx + 1}）</span>
                 </button>
               </div>

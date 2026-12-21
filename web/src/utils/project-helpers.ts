@@ -75,9 +75,10 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
   const visited = new Set<string>();
   let leafRow = 0;
 
-  const colSpacing = 240;
-  const rowSpacing = 144;
-  const startY = 24;
+  const startX = 20;
+  const colSpacing = 224;
+  const rowSpacing = 132;
+  const startY = 36;
 
   function placeSubtree(node: CustomAdvancementNode, depth: number): number {
     if (visited.has(node.id)) return startY + leafRow * rowSpacing;
@@ -87,13 +88,13 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
     if (children.length === 0) {
       const y = startY + leafRow * rowSpacing;
       leafRow += 1;
-      positions.set(node.id, { x: depth * colSpacing, y });
+      positions.set(node.id, { x: startX + depth * colSpacing, y });
       return y;
     }
 
     const childYs = children.map((c) => placeSubtree(c, depth + 1));
     const midY = Math.round((childYs[0]! + childYs[childYs.length - 1]!) / 2);
-    positions.set(node.id, { x: depth * colSpacing, y: midY });
+    positions.set(node.id, { x: startX + depth * colSpacing, y: midY });
     return midY;
   }
 
@@ -112,7 +113,7 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
     ...tab,
     nodes: tab.nodes.map((node) => ({
       ...node,
-      editorPosition: positions.get(node.id) ?? node.editorPosition ?? { x: colSpacing, y: 0 },
+      editorPosition: positions.get(node.id) ?? node.editorPosition ?? { x: startX + colSpacing, y: startY },
     })),
   };
 }
