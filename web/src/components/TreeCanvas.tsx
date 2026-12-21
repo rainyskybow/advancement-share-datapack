@@ -47,7 +47,7 @@ interface TreeCanvasProps {
 const NODE_W = 184;
 const NODE_H = 100;
 const ROOT_X = 20;
-const DEFAULT_ROOT_Y = 120;
+const ROOT_Y = 102;
 const DRAG_THRESHOLD_PX = 4;
 const KEYBOARD_STEP_PX = 20;
 
@@ -81,8 +81,9 @@ export function TreeCanvas({
 }: TreeCanvasProps) {
   const [zoom, setZoom] = useState(1);
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
-  const [moveAnnouncement, setMoveAnnouncement] = useState('');
+  const [canvasAnnouncement, setCanvasAnnouncement] = useState('');
   const announceTimerRef = useRef<number | null>(null);
+  const lastAnnouncementRef = useRef('');
   const keyboardHelpId = useId();
   const dragStateRef = useRef<{
     pointerId: number;
@@ -125,12 +126,12 @@ export function TreeCanvas({
     }
   }
 
-  // ノード位置マップ（未設定時はフォールバック座標を割当）
+  // ノード位置マップ（未設定時はフォールバック座標を割当、ルートは操作安定性のため固定配置）
   const positionMap = new Map<string, { x: number; y: number }>();
+  positionMap.set('root', { x: ROOT_X, y: ROOT_Y });
 
   let maxX = 660;
-  let maxY = 480;
-  const rootChildYs: number[] = [];
+  let maxY = Math.max(480, ROOT_Y + NODE_H + 96);
   tab.nodes.forEach((node: CustomAdvancementNode, idx: number) => {
     const pos = node.editorPosition ?? {
       x: ROOT_X + 224 + (idx % 3) * 224,
@@ -139,31 +140,25 @@ export function TreeCanvas({
     const safeX = Math.max(20, pos.x);
     const safeY = Math.max(20, pos.y);
     positionMap.set(node.id, { x: safeX, y: safeY });
-    if (node.parentId === 'root') {
-      rootChildYs.push(safeY);
-    }
     maxX = Math.max(maxX, safeX + NODE_W + 64);
     maxY = Math.max(maxY, safeY + NODE_H + 96);
   });
 
-  const rootY =
-    rootChildYs.length > 0
-      ? Math.max(
-          20,
-          Math.round((Math.min(...rootChildYs) + Math.max(...rootChildYs)) / 2),
-        )
-      : DEFAULT_ROOT_Y;
-  positionMap.set('root', { x: ROOT_X, y: rootY });
-  maxY = Math.max(maxY, rootY + NODE_H + 96);
-
-  function announceMove(nodeTitle: string, directionLabel: string) {
+  function announceStatus(message: string) {
     if (announceTimerRef.current !== null) {
       window.clearTimeout(announceTimerRef.current);
     }
-    setMoveAnnouncement(`「${nodeTitle}」を${directionLabel}へ移動しました。`);
+    const nextMsg = message === lastAnnouncementRef.current ? `${message}\u00A0` : message;
+    lastAnnouncementRef.current = nextMsg;
+    setCanvasAnnouncement(nextMsg);
     announceTimerRef.current = window.setTimeout(() => {
-      setMoveAnnouncement('');
+      setCanvasAnnouncement('');
     }, 1000);
+  }
+
+  function updateZoom(nextZoom: number) {
+    setZoom(nextZoom);
+    announceStatus(`表示倍率 ${Math.round(nextZoom * 100)}%`);
   }
 
   function nudgeNode(nodeId: string, dx: number, dy: number, directionLabel: string) {
@@ -174,7 +169,7 @@ export function TreeCanvas({
     const nextY = Math.max(20, current.y + dy);
     if (nextX === current.x && nextY === current.y) return;
     onMoveNode(nodeId, { x: nextX, y: nextY });
-    announceMove(node.title || node.id, directionLabel);
+    announceStatus(`「${node.title || node.id}」を${directionLabel}へ移動しました。`);
   }
 
   function handleNodePointerDown(e: ReactPointerEvent<HTMLButtonElement>, nodeId: string) {
@@ -338,7 +333,7 @@ export function TreeCanvas({
               className="btn btn-sm btn-ghost btn-icon"
               aria-label="縮小（キャンバス表示倍率を下げる）"
               title="縮小"
-              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.1).toFixed(1))))}
+              onClick={() => updateZoom(Math.max(0.6, Number((zoom - 0.1).toFixed(1))))}
             >
               <ZoomOutIcon />
             </button>
@@ -347,7 +342,7 @@ export function TreeCanvas({
               className="btn btn-sm btn-ghost canvas-zoom-reset mono tabular"
               aria-label={`${Math.round(zoom * 100)}%（クリックで表示倍率を100%へリセット）`}
               title="100%へリセット"
-              onClick={() => setZoom(1)}
+              onClick={() => updateZoom(1)}
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -356,7 +351,7 @@ export function TreeCanvas({
               className="btn btn-sm btn-ghost btn-icon"
               aria-label="拡大（キャンバス表示倍率を上げる）"
               title="拡大"
-              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(1))))}
+              onClick={() => updateZoom(Math.min(1.5, Number((zoom + 0.1).toFixed(1))))}
             >
               <ZoomInIcon />
             </button>
@@ -368,7 +363,7 @@ export function TreeCanvas({
         ドラッグまたは方向キー（矢印キー、Shift併用で大きく移動）で進捗ノードの配置を調整できます。
       </p>
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
-        {moveAnnouncement}
+        {canvasAnnouncement}
       </div>
 
       <div className="canvas-viewport">
@@ -406,7 +401,7 @@ export function TreeCanvas({
             type="button"
             className={`tree-node root-node${selectedId === 'root' ? ' selected' : ''}${rootHasError ? ' has-error' : ''}`}
             aria-current={selectedId === 'root' ? 'true' : undefined}
-            style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${rootY}px` } as CSSProperties}
+            style={{ '--node-x': `${ROOT_X}px`, '--node-y': `${ROOT_Y}px` } as CSSProperties}
             onClick={() => {
               if (!dragStateRef.current) onSelect('root');
             }}
@@ -418,10 +413,16 @@ export function TreeCanvas({
               </span>
               <span className="node-count mono tabular">{tab.nodes.length}件</span>
             </span>
-            <span className="node-title">{tab.title || '無題タブ'}</span>
-            <span className="node-icon-id">{tab.icon}</span>
+            <span className="node-title" title={tab.title || '無題タブ'}>
+              {tab.title || '無題タブ'}
+            </span>
+            <span className="node-icon-id" title={tab.icon}>
+              {tab.icon}
+            </span>
             <span className="node-footer">
-              <span className="mono">{tab.id}</span>
+              <span className="mono" title={tab.id}>
+                {tab.id}
+              </span>
               <span>ルート</span>
             </span>
           </button>
@@ -458,10 +459,16 @@ export function TreeCanvas({
                   </span>
                   <span className="node-count mono tabular">条件 {node.criteria.length}</span>
                 </span>
-                <span className="node-title">{node.title || '無題ノード'}</span>
-                <span className="node-icon-id">{node.icon}</span>
+                <span className="node-title" title={node.title || '無題ノード'}>
+                  {node.title || '無題ノード'}
+                </span>
+                <span className="node-icon-id" title={node.icon}>
+                  {node.icon}
+                </span>
                 <span className="node-footer">
-                  <span className="mono">{node.id}</span>
+                  <span className="mono" title={node.id}>
+                    {node.id}
+                  </span>
                   <span>{node.hidden ? '隠し' : '通常'}</span>
                 </span>
               </button>

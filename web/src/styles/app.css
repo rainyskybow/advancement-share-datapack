@@ -15,11 +15,11 @@
   --bg-raised: #232325;
   --bg-hover: #2c2c30;
 
-  /* ヘアラインおよびコントラスト適合ボーダー（WCAG 1.4.11 3:1 以上確保） */
+  /* 構造ヘアライン（装飾仕切り）および操作コントロール境界（WCAG 1.4.11 3:1 以上） */
   --border-hairline: rgba(237, 237, 237, 0.08);
   --border-subtle: rgba(237, 237, 237, 0.13);
-  --border-control: #6a6a72;
-  --border-strong: #878792;
+  --border-control: #72727a;
+  --border-strong: #8a8a94;
 
   /* テキストインクランプ（#232325 上で全階調 WCAG AA 4.5:1 以上） */
   --text-primary: #ededed;
@@ -29,7 +29,7 @@
   /* 単一選択アクセント（エメラルド）とオフホワイト主CTA */
   --accent: #4cc38a;
   --accent-soft: rgba(76, 195, 138, 0.12);
-  --accent-border: rgba(76, 195, 138, 0.45);
+  --accent-border: rgba(76, 195, 138, 0.62);
   --cta-bg: #ededed;
   --cta-bg-hover: #ffffff;
   --cta-ink: #111112;
@@ -38,11 +38,11 @@
   --danger: #e56b6f;
   --danger-text: #f7b7ba;
   --danger-soft: rgba(229, 107, 111, 0.14);
-  --danger-border: rgba(229, 107, 111, 0.45);
+  --danger-border: rgba(229, 107, 111, 0.72);
   --warn: #d4a054;
   --warn-text: #eed29c;
   --warn-soft: rgba(212, 160, 84, 0.14);
-  --warn-border: rgba(212, 160, 84, 0.45);
+  --warn-border: rgba(212, 160, 84, 0.64);
 
   /* Minecraft 進捗フレーム造形カラー（低彩度・非ネオン） */
   --frame-root: #c79a4b;
@@ -290,13 +290,14 @@
     flex-shrink: 0;
   }
 
-  /* 統合ナビゲーションタブ */
+  /* 統合ナビゲーションタブ（上下6px/左右5px余白で :focus-visible 3px+offset 2px の切り取りを防止） */
   .nav-tabs {
-    --nav-pad-block: 0px;
+    --nav-pad-block: 6px;
     display: flex;
     align-items: stretch;
     gap: 2px;
     padding-block: var(--nav-pad-block);
+    padding-inline: 5px;
     overflow-x: auto;
     scrollbar-width: thin;
     scroll-snap-type: inline proximity;
@@ -310,10 +311,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-block-size: 3.5rem;
+    min-block-size: calc(3.5rem - 12px);
     padding-block: 0;
     padding-inline: var(--space-3);
     border: none;
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--text-secondary);
     font-weight: 500;
@@ -387,7 +389,7 @@
     }
 
     .nav-tabs {
-      --nav-pad-block: 2px;
+      --nav-pad-block: 6px;
       flex-basis: 100%;
     }
 
@@ -547,7 +549,7 @@
   }
 
   .btn:disabled {
-    opacity: 0.42;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 

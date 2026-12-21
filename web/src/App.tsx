@@ -9,7 +9,6 @@ import {
   SUPPORTED_MC_VERSIONS,
   createDefaultProject,
   generateDatapackZip,
-  getVersionProfile,
   validateProject,
 } from '@advancement-share/core';
 import type {
@@ -46,6 +45,7 @@ import { TreeCanvas } from './components/TreeCanvas.js';
 import {
   autoLayoutTabNodes,
   cloneProject,
+  countEnabledVanillaAdvancements,
   createEmptyNode,
   createEmptyTab,
   generateUniqueId,
@@ -115,7 +115,6 @@ export function App() {
   }, [project]);
 
   const validation = useMemo(() => validateProject(project), [project]);
-  const versionProfile = getVersionProfile(project.pack.targetVersion);
   const hasValidationIssues = validation.errors.length > 0 || validation.warnings.length > 0;
   const isValidationDrawerOpen = showValidationDrawer && hasValidationIssues;
 
@@ -126,10 +125,10 @@ export function App() {
   const currentTab: CustomTab | null =
     safeTabIndex >= 0 ? (project.customTabs[safeTabIndex] ?? null) : null;
 
+  const enabledVanillaCount = countEnabledVanillaAdvancements(project);
   const totalCustomNodes = project.customTabs.reduce((acc, t) => acc + t.nodes.length, 0);
   const totalExternalNodes = project.externalPacks.reduce((acc, p) => acc + p.entries.length, 0);
-  const totalTrackedCount =
-    versionProfile.expectedVanillaAdvancementCount + totalCustomNodes + totalExternalNodes;
+  const totalTrackedCount = enabledVanillaCount + totalCustomNodes + totalExternalNodes;
 
   function notify(type: BannerState['type'], text: string) {
     bannerSeqRef.current += 1;
@@ -406,10 +405,10 @@ export function App() {
 
   const statusTone = !validation.valid ? 'error' : validation.warnings.length > 0 ? 'warn' : 'ok';
   const statusLabel = !validation.valid
-    ? `エラー ${validation.errors.length}`
+    ? `エラー ${validation.errors.length}件`
     : validation.warnings.length > 0
-      ? `警告 ${validation.warnings.length}`
-      : `${totalTrackedCount} 進捗`;
+      ? `警告 ${validation.warnings.length}件`
+      : `検証OK・${totalTrackedCount}進捗`;
 
   return (
     <div className="app-shell">
@@ -438,7 +437,10 @@ export function App() {
             >
               <TreeIcon className="nav-icon" />
               <span>ツリー編集</span>
-              <span className="nav-count">{totalCustomNodes}</span>
+              <span className="nav-count">
+                {totalCustomNodes}
+                <span className="visually-hidden">件</span>
+              </span>
             </button>
             <button
               type="button"
@@ -457,7 +459,10 @@ export function App() {
             >
               <ArchiveIcon className="nav-icon" />
               <span>外部ZIP</span>
-              <span className="nav-count">{totalExternalNodes}</span>
+              <span className="nav-count">
+                {totalExternalNodes}
+                <span className="visually-hidden">件</span>
+              </span>
             </button>
             <button
               type="button"
@@ -482,7 +487,9 @@ export function App() {
 
         <div className="topbar-controls">
           <div className="version-pill">
-            <label htmlFor="mc-version-select">MC</label>
+            <label htmlFor="mc-version-select">
+              MC<span className="visually-hidden"> バージョン</span>
+            </label>
             <select
               id="mc-version-select"
               value={project.pack.targetVersion}
@@ -617,10 +624,17 @@ export function App() {
                       >
                         <span className="tab-card-dot" aria-hidden="true" />
                         <span className="tab-card-body">
-                          <span className="tab-card-title">{tab.title || '無題タブ'}</span>
-                          <span className="tab-card-meta">{tab.id}</span>
+                          <span className="tab-card-title" title={tab.title || '無題タブ'}>
+                            {tab.title || '無題タブ'}
+                          </span>
+                          <span className="tab-card-meta" title={tab.id}>
+                            {tab.id}
+                          </span>
                         </span>
-                        <span className="tab-card-count tabular">{tab.nodes.length}</span>
+                        <span className="tab-card-count tabular">
+                          {tab.nodes.length}
+                          <span className="visually-hidden">件</span>
+                        </span>
                       </button>
                     ))}
                   </div>

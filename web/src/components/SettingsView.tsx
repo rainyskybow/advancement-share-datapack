@@ -17,6 +17,7 @@ import type {
   SupportedMinecraftVersion,
   VanillaCategoryKey,
 } from '@advancement-share/core';
+import { countEnabledVanillaAdvancements } from '../utils/project-helpers.js';
 import {
   FileTextIcon,
   RotateCcwIcon,
@@ -72,19 +73,16 @@ export function SettingsView({
     });
   };
 
-  const enabledVanillaCount = VANILLA_CATEGORIES.reduce((acc, cat) => {
-    if (!project.settings.vanillaCategories[cat.key]) return acc;
-    return acc + getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
-  }, 0);
+  const enabledVanillaCount = countEnabledVanillaAdvancements(project);
   const totalCustomNodes = project.customTabs.reduce((acc, t) => acc + t.nodes.length, 0);
   const totalExternalNodes = project.externalPacks.reduce((acc, p) => acc + p.entries.length, 0);
 
   const packFormatSpec =
     profile.packFormatMode === 'legacy'
       ? `pack_format ${profile.dataPackFormat[0]}`
-      : `[${profile.dataPackFormat.join(', ')}]`;
+      : `min/max [${profile.dataPackFormat.join(', ')}]`;
   const packFormatSub =
-    profile.packFormatMode === 'legacy' ? '従来パック形式' : 'min / max_format';
+    profile.packFormatMode === 'legacy' ? '従来パック形式' : 'major, minor（同一値指定）';
 
   const catalogCaptionId = fid('vanilla-catalog-caption');
 
@@ -95,25 +93,43 @@ export function SettingsView({
         <section className="spec-strip" aria-label="対象バージョン互換仕様サマリー">
           <div className="spec-cell">
             <span className="spec-label">対象バージョン</span>
-            <span className="spec-value mono tabular">MC {project.pack.targetVersion}</span>
-            <span className="spec-meta">Predicate: {profile.predicateGeneration}</span>
+            <span className="spec-value mono tabular" title={`MC ${project.pack.targetVersion}`}>
+              MC {project.pack.targetVersion}
+            </span>
+            <span className="spec-meta" title={`Predicate: ${profile.predicateGeneration}`}>
+              Predicate: {profile.predicateGeneration}
+            </span>
           </div>
           <div className="spec-cell">
             <span className="spec-label">Pack Format</span>
-            <span className="spec-value mono tabular">{packFormatSpec}</span>
-            <span className="spec-meta">{packFormatSub}</span>
+            <span className="spec-value mono tabular" title={packFormatSpec}>
+              {packFormatSpec}
+            </span>
+            <span className="spec-meta" title={packFormatSub}>
+              {packFormatSub}
+            </span>
           </div>
           <div className="spec-cell">
             <span className="spec-label">通知ゲームルール</span>
-            <span className="spec-value mono">{profile.advancementMessageGamerule}</span>
-            <span className="spec-meta">共有同期時に自動制御</span>
+            <span className="spec-value mono" title={profile.advancementMessageGamerule}>
+              {profile.advancementMessageGamerule}
+            </span>
+            <span className="spec-meta" title="共有同期時に自動制御">
+              共有同期時に自動制御
+            </span>
           </div>
           <div className="spec-cell">
             <span className="spec-label">監視バニラ進捗</span>
-            <span className="spec-value mono tabular">
+            <span
+              className="spec-value mono tabular"
+              title={`${enabledVanillaCount} / ${profile.expectedVanillaAdvancementCount} 件`}
+            >
               {enabledVanillaCount} / {profile.expectedVanillaAdvancementCount} 件
             </span>
-            <span className="spec-meta tabular">
+            <span
+              className="spec-meta tabular"
+              title={`独自 ${totalCustomNodes} 件・外部 ${totalExternalNodes} 件`}
+            >
               独自 {totalCustomNodes} 件・外部 {totalExternalNodes} 件
             </span>
           </div>

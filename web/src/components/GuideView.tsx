@@ -164,6 +164,9 @@ export function GuideView({ project, onNotify }: GuideViewProps) {
             <li>
               権利・非公式表記: Minecraft のゲーム内データ・リソースID・翻訳キー等の権利は Mojang AB / Microsoft に帰属します。本ツールは非公式のコミュニティツールであり、Mojang AB または Microsoft の公式・提携製品ではありません。
             </li>
+            <li>
+              通信・プライバシー: プロジェクト編集・外部ZIP解析・データパック生成はすべてブラウザ内で完結し、編集内容やファイルは外部へ送信されません（表示用 Web フォントの Noto Sans JP / JetBrains Mono のみ Google Fonts から Referer なしで取得し、遮断環境ではシステムフォントへ自動フォールバックします）。
+            </li>
             <li>実装・設計担当モデル: Gemini 4 Neon</li>
           </ul>
         </section>

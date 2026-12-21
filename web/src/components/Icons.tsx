@@ -4,11 +4,11 @@
  * すべての装飾アイコンは aria-hidden="true" を付与し、テキスト役割色へ追従します。
  */
 
-import type { SVGProps } from 'react';
+import type { ReactNode, SVGProps } from 'react';
 
-type IconProps = SVGProps<SVGSVGElement>;
+type IconProps = Omit<SVGProps<SVGSVGElement>, 'aria-hidden' | 'role' | 'children'>;
 
-function LineIcon({ children, ...rest }: IconProps) {
+function LineIcon({ children, ...rest }: IconProps & { children: ReactNode }) {
   return (
     <svg
       width="16"
@@ -19,8 +19,9 @@ function LineIcon({ children, ...rest }: IconProps) {
       strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden="true"
       {...rest}
+      aria-hidden="true"
+      focusable="false"
     >
       {children}
     </svg>
@@ -39,8 +40,9 @@ export function BrandMarkIcon(props: IconProps) {
       strokeWidth="1.75"
       strokeLinecap="square"
       strokeLinejoin="miter"
-      aria-hidden="true"
       {...props}
+      aria-hidden="true"
+      focusable="false"
     >
       <rect x="3" y="9" width="6" height="6" rx="1" />
       <path d="M9 12h4V6.5h2" />
@@ -103,12 +105,15 @@ export function TreeIcon(props: IconProps) {
 export function SlidersIcon(props: IconProps) {
   return (
     <LineIcon {...props}>
-      <line x1="4" y1="6" x2="20" y2="6" />
-      <line x1="4" y1="12" x2="20" y2="12" />
-      <line x1="4" y1="18" x2="20" y2="18" />
-      <circle cx="9" cy="6" r="2" fill="var(--bg-deepest)" />
-      <circle cx="15" cy="12" r="2" fill="var(--bg-deepest)" />
-      <circle cx="10" cy="18" r="2" fill="var(--bg-deepest)" />
+      <line x1="4" y1="6" x2="7" y2="6" />
+      <line x1="11" y1="6" x2="20" y2="6" />
+      <circle cx="9" cy="6" r="2" />
+      <line x1="4" y1="12" x2="13" y2="12" />
+      <line x1="17" y1="12" x2="20" y2="12" />
+      <circle cx="15" cy="12" r="2" />
+      <line x1="4" y1="18" x2="8" y2="18" />
+      <line x1="12" y1="18" x2="20" y2="18" />
+      <circle cx="10" cy="18" r="2" />
     </LineIcon>
   );
 }

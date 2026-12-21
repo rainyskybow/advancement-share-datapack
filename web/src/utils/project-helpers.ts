@@ -7,7 +7,12 @@ import type {
   CustomAdvancementNode,
   CustomTab,
 } from '@advancement-share/core';
-import { createDefaultProject, validateProject } from '@advancement-share/core';
+import {
+  VANILLA_CATEGORIES,
+  createDefaultProject,
+  getVanillaAdvancementsByCategory,
+  validateProject,
+} from '@advancement-share/core';
 
 const STORAGE_KEY = 'advancement-share-datapack.project.v1';
 
@@ -187,6 +192,16 @@ export function createEmptyNode(
     requirementMode: 'all',
     editorPosition: basePosition ?? { x: 240, y: 0 },
   };
+}
+
+/**
+ * プロジェクト設定で有効化されているバニラ進捗カテゴリの合計件数を算出します。
+ */
+export function countEnabledVanillaAdvancements(project: AdvancementProject): number {
+  return VANILLA_CATEGORIES.reduce((acc, cat) => {
+    if (!project.settings.vanillaCategories[cat.key]) return acc;
+    return acc + getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
+  }, 0);
 }
 
 /**
