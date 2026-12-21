@@ -32,7 +32,7 @@
 
 ## スペーシング
 
-- 4px スケール外の場当たり的な値（10px, 14px, 18px, 30px 等） → 4px グリッド（4, 8, 12, 16, 20, 24, 32...）へ統一
+- 4px スケール外の場当たり的な値（14px, 18px, 30px 等。密集ツールバーやアイコン・ラベル間の明示的マイクロ間隔 `6px` / `10px` を除く） → 4px グリッド（4, 8, 12, 16, 20, 24, 32...）へ統一
 - 同一リスト内で行高やギャップが不揃い → 単一の行高・単一のギャップ
 - グループ内余白よりグループ間余白が狭い → 内側を狭く、外側を広くしてグルーピングを明確化
 - 並列カード間でパディングが異なる → 統一パディング
@@ -71,4 +71,4 @@
 
 ---
 
-Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), CC BY 4.0. Keep this credit in copies and adaptations.
+Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep this credit in copies and adaptations.

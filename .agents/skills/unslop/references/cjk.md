@@ -34,4 +34,4 @@ CJK のスロップの大半は「欧文向けデザインに文字だけ差し�
 
 ---
 
-Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), CC BY 4.0. Keep this credit in copies and adaptations.
+Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep this credit in copies and adaptations.

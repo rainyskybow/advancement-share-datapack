@@ -13,7 +13,7 @@ metadata:
 
 # Unslop（Antigravity ワークスペーススキル版）
 
-本スキルは Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）氏による [heydamir/unslop](https://github.com/heydamir/unslop)（ライセンス: [CC BY 4.0](./LICENSE)）をもとに、Google Antigravity のワークスペーススキル形式および日本語・絵文字不使用規約へ適合させた翻案版です。コピー・再配布・改変時は原作者クレジットおよび元リポジトリへのリンクを保持してください。
+本スキルは Damir Sokolovsky（[@heydamir](https://x.com/heydamir)）氏による [heydamir/unslop](https://github.com/heydamir/unslop)（ライセンス: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / [同梱 LICENSE](./LICENSE)）をもとに、Google Antigravity のワークスペーススキル形式および日本語・絵文字不使用規約へ適合させた翻案版です。コピー・再配布・改変時は原作者クレジットおよび元リポジトリへのリンクを保持してください。
 
 ---
 
@@ -132,7 +132,7 @@ metadata:
 ### 9. Motion（モーション）
 - 意味のないループアニメーション（非ライブ要素の点滅・発光・浮遊・パララックス）、`transition: all`、バウンス、ホバー時の大きな拡大移動を禁止する。
 - トランジション対象は `color`, `background-color`, `border-color`, `opacity`, `transform` に限定し、レイアウト属性（`width`, `height`, `top`, `left`, `margin`）をアニメーションしない。
-- 画面全体で単一のイージング曲線 `cubic-bezier(0.22, 1, 0.36, 1)` と短い時間（フィードバック `120–180ms`、出現 `160–220ms`）を用い、`prefers-reduced-motion` を必ず尊重する。
+- 画面全体で単一のイージング曲線 `cubic-bezier(0.22, 1, 0.36, 1)` と短い時間（フィードバック `120–180ms`、メニュー／ダイアログ・要素出現 `160–220ms`）を用い、`prefers-reduced-motion` を必ず尊重する。
 
 ---
 
@@ -164,4 +164,4 @@ metadata:
 
 ---
 
-Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), licensed under CC BY 4.0.
+Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

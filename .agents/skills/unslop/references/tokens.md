@@ -87,8 +87,8 @@ Web アプリや作業スタジオでは長時間の視認に耐える **Graphit
 - アイコン: ラインアイコン `16px`（または `18px`）、`stroke-width: 1.5`、Muted/Secondary 文字色、ラベルとの間隔 `8px`。
 - ダーク奥行き: サーフェス段差＋ヘアライン（アクティブ行には `inset 0 1px 0 rgba(255,255,255,0.10)`）。
 - イージング曲線: 統一して `cubic-bezier(0.22, 1, 0.36, 1)`。
-- 時間: ホバー／押下 `120–180ms`、メニュー／トースト／ダイアログ `160–220ms`、進入 `240–360ms`。押下スケール `0.98`。
+- 時間: ホバー／押下 `120–180ms`、メニュー／トースト／ダイアログ・要素出現 `160–220ms`。押下スケール `0.98`。
 
 ---
 
-Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), CC BY 4.0. Keep this credit in copies and adaptations.
+Adapted from **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir), https://github.com/heydamir/unslop), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep this credit in copies and adaptations.
