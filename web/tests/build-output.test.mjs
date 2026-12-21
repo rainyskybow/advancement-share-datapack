@@ -219,18 +219,33 @@ test('6. unslop ワークスペーススキル配置と日本語ワークベン�
   const css = fs
     .readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '');
-  const rootBaseMatch = /#root\s*\{([^}]*)\}/.exec(css);
-  assert.ok(rootBaseMatch, 'app.css に #root 基本ルールが必要です');
-  assert.ok(
-    (rootBaseMatch[1] ?? '').includes('line-break: strict;'),
-    'app.css の #root ルールに日本語禁則処理 line-break: strict が必要です',
+
+  const rootRules = [...css.matchAll(/#root[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  const rootLineBreaks = rootRules
+    .flatMap((rule) => [...rule.matchAll(/\bline-break\s*:\s*([^;]+);/g)])
+    .map((m) => (m[1] ?? '').trim());
+  assert.ok(rootLineBreaks.length > 0, 'app.css の #root ルールに line-break 指定が必要です');
+  assert.equal(
+    rootLineBreaks[rootLineBreaks.length - 1],
+    'strict',
+    'app.css の #root ルールの最終的な line-break は strict である必要があります',
   );
 
-  const tabularMatch = /\.tabular\s*\{([^}]*)\}/.exec(css);
-  assert.ok(tabularMatch, 'app.css に .tabular ユーティリティが必要です');
+  const tabularRules = [...css.matchAll(/\.tabular[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  const tabularValues = tabularRules
+    .flatMap((rule) => [...rule.matchAll(/\bfont-variant-numeric\s*:\s*([^;]+);/g)])
+    .map((m) => (m[1] ?? '').trim());
+  assert.ok(tabularValues.length > 0, 'app.css の .tabular に font-variant-numeric 指定が必要です');
+  assert.equal(
+    tabularValues[tabularValues.length - 1],
+    'tabular-nums',
+    'app.css の .tabular の最終的な font-variant-numeric は tabular-nums である必要があります',
+  );
+
+  const navTabContainerRules = [...css.matchAll(/\.nav-tabs[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
   assert.ok(
-    (tabularMatch[1] ?? '').includes('font-variant-numeric: tabular-nums;'),
-    'app.css の .tabular に font-variant-numeric: tabular-nums が必要です',
+    navTabContainerRules.some((rule) => /\bscroll-padding-inline\s*:/.test(rule)),
+    'app.css の .nav-tabs に横スクロール時のフォーカスリング保護用 scroll-padding-inline が必要です',
   );
 
   const brandRules = [...css.matchAll(/\.brand-mark[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
