@@ -42,6 +42,9 @@ npm run cli -- build examples/sample-project.json --out output/adv_share-26.4.zi
 
 ```text
 advancement-share-datapack/
+├── .agents/
+│   └── skills/
+│       └── unslop/                           # Antigravity ワークスペーススキル（UIデザイン再設計ガイド・CC BY 4.0）
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                            # PR / main 向け自動型チェック・ビルド・テスト
@@ -76,10 +79,11 @@ advancement-share-datapack/
 ├── web/                                # 静的Web GUI（React 19 + Vite 8 + TypeScript）
 │   ├── vite.config.ts                  # GitHub Pages baseパス設定・静的アセット同期プラグイン
 │   ├── src/
-│   │   ├── components/                 # ツリーエディタ・ノーコード編集・確認モーダル・外部ZIP・AI連携・ガイド
+│   │   ├── components/                 # ツリーエディタ・統一ラインアイコン・ノーコード編集・確認モーダル・外部ZIP・AI連携・ガイド
+│   │   ├── styles/                     # グラファイト製図盤デザインシステム CSS
 │   │   ├── data/                       # Minecraft リソースIDプリセット辞書
 │   │   └── utils/                      # 自動整列・localStorage永続化・ダウンロード
-│   └── tests/                          # ビルド成果物・配布アセット・セキュリティ規約テスト
+│   └── tests/                          # ビルド成果物・配布アセット・セキュリティ・デザイン規約テスト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -111,6 +115,8 @@ npm test
   - `1.21.6-summary` から `26.4-summary` までの `version.json` および `data/advancement/data.min.json` をもとに、[vanilla-advancements.json](./packages/core/src/catalog/data/vanilla-advancements.json) および [versions.ts](./packages/core/src/catalog/versions.ts) を作成しました。
 - **ゲーム内公式 Dialog GUI・データパック設計リファレンス元**: [rainyskybow/world-atlas-datapack](https://github.com/rainyskybow/world-atlas-datapack)
   - ポーズ画面ランチャー、動的 Dialog 遷移設計、マクロ改行禁止規約、インライン `show_dialog` 詳細表示、プレイヤー名取得、O(1) 進捗同期パターンのベースとして参照しています。
+- **Web GUI デザイン再設計スキル（`.agents/skills/unslop/`）参照元**: [heydamir/unslop](https://github.com/heydamir/unslop)（Damir Sokolovsky / `@heydamir`, CC BY 4.0）
+  - 原著の CC BY 4.0 ライセンス（[LICENSE](./.agents/skills/unslop/LICENSE)）を保持したうえで日本語化・絵文字除去を行い、Antigravity ワークスペーススキルとして配置し、Web GUI のデザイン再設計に適用しています。
 - **権利・非公式表記**:
   - Minecraft のゲーム内データ、進捗ID、アイテムID、翻訳キー等の権利は Mojang AB / Microsoft に帰属します。本プロジェクトは非公式ツールであり、Mojang AB または Microsoft の公式製品・提携製品ではありません。
 
@@ -125,4 +131,4 @@ npm test
 
 ## 作業情報
 
-- 要件定義・詳細設計・コア基盤構築・ドキュメント作成担当モデル: Gemini 4 Neon
+- 要件定義・詳細設計・コア基盤構築・Web GUI再設計・ドキュメント作成担当モデル: Gemini 4 Neon
