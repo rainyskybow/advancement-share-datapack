@@ -166,3 +166,34 @@ test('5. Modern Web Guidance 準拠（color-scheme・structuredClone・A11y・�
     'ConfirmDialog.tsx は closedby 未対応ブラウザ向けフォールバックを備える必要があります',
   );
 });
+
+test('6. unslop ワークスペーススキル配置と日本語ワークベンチデザイン規約が維持されていること', () => {
+  const skillDir = path.join(REPO_ROOT, '.agents/skills/unslop');
+  const skillMdPath = path.join(skillDir, 'SKILL.md');
+  const licensePath = path.join(skillDir, 'LICENSE');
+  assert.equal(fs.existsSync(skillMdPath), true, '.agents/skills/unslop/SKILL.md が必要です');
+  assert.equal(fs.existsSync(licensePath), true, '.agents/skills/unslop/LICENSE (CC BY 4.0) が必要です');
+
+  const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+  assert.ok(skillMd.includes('name: unslop'), 'SKILL.md のフロントマターに name: unslop が必要です');
+  assert.ok(skillMd.includes('heydamir/unslop'), 'SKILL.md に元リポジトリ heydamir/unslop の出典明記が必要です');
+
+  const indexHtml = fs.readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8');
+  assert.ok(
+    indexHtml.includes('Noto+Sans+JP'),
+    'web/index.html に日本語フォント Noto Sans JP の読み込みが必要です',
+  );
+
+  const css = fs
+    .readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(css.includes('line-break: strict;'), 'app.css に日本語禁則処理 line-break: strict が必要です');
+  assert.ok(css.includes('font-variant-numeric: tabular-nums;'), 'app.css に等幅数値 tabular-nums が必要です');
+  const brandMarkMatch = /\.brand-mark\s*\{([^}]*)\}/.exec(css);
+  assert.ok(brandMarkMatch, 'app.css に .brand-mark 定義が必要です');
+  assert.equal(
+    (brandMarkMatch[1] ?? '').includes('linear-gradient'),
+    false,
+    '.brand-mark はフラット単色デザインとし、グラデーションを使用しないでください',
+  );
+});
