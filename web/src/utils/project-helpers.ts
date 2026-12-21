@@ -7,7 +7,12 @@ import type {
   CustomAdvancementNode,
   CustomTab,
 } from '@advancement-share/core';
-import { createDefaultProject, validateProject } from '@advancement-share/core';
+import {
+  VANILLA_CATEGORIES,
+  createDefaultProject,
+  getVanillaAdvancementsByCategory,
+  validateProject,
+} from '@advancement-share/core';
 
 const STORAGE_KEY = 'advancement-share-datapack.project.v1';
 
@@ -75,9 +80,10 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
   const visited = new Set<string>();
   let leafRow = 0;
 
-  const colSpacing = 240;
-  const rowSpacing = 144;
-  const startY = 24;
+  const startX = 20;
+  const colSpacing = 224;
+  const rowSpacing = 132;
+  const startY = 36;
 
   function placeSubtree(node: CustomAdvancementNode, depth: number): number {
     if (visited.has(node.id)) return startY + leafRow * rowSpacing;
@@ -87,13 +93,13 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
     if (children.length === 0) {
       const y = startY + leafRow * rowSpacing;
       leafRow += 1;
-      positions.set(node.id, { x: depth * colSpacing, y });
+      positions.set(node.id, { x: startX + depth * colSpacing, y });
       return y;
     }
 
     const childYs = children.map((c) => placeSubtree(c, depth + 1));
     const midY = Math.round((childYs[0]! + childYs[childYs.length - 1]!) / 2);
-    positions.set(node.id, { x: depth * colSpacing, y: midY });
+    positions.set(node.id, { x: startX + depth * colSpacing, y: midY });
     return midY;
   }
 
@@ -112,7 +118,7 @@ export function autoLayoutTabNodes(tab: CustomTab): CustomTab {
     ...tab,
     nodes: tab.nodes.map((node) => ({
       ...node,
-      editorPosition: positions.get(node.id) ?? node.editorPosition ?? { x: colSpacing, y: 0 },
+      editorPosition: positions.get(node.id) ?? node.editorPosition ?? { x: startX + colSpacing, y: startY },
     })),
   };
 }
@@ -186,6 +192,16 @@ export function createEmptyNode(
     requirementMode: 'all',
     editorPosition: basePosition ?? { x: 240, y: 0 },
   };
+}
+
+/**
+ * プロジェクト設定で有効化されているバニラ進捗カテゴリの合計件数を算出します。
+ */
+export function countEnabledVanillaAdvancements(project: AdvancementProject): number {
+  return VANILLA_CATEGORIES.reduce((acc, cat) => {
+    if (!project.settings.vanillaCategories[cat.key]) return acc;
+    return acc + getVanillaAdvancementsByCategory(project.pack.targetVersion, cat.key).length;
+  }, 0);
 }
 
 /**

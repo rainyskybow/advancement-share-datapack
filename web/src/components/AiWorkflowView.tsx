@@ -10,6 +10,7 @@ import type { AdvancementProject, ValidationResult } from '@advancement-share/co
 import standaloneSkillMd from '../../../skills/minecraft-advancement-chat-ai.md?raw';
 import { autoLayoutTabNodes, generateUniqueId, triggerFileDownload } from '../utils/project-helpers.js';
 import { CopyButton } from './CopyButton.js';
+import { CloseIcon, DownloadIcon, UploadIcon } from './Icons.js';
 
 interface AiWorkflowViewProps {
   project: AdvancementProject;
@@ -149,13 +150,14 @@ export function AiWorkflowView({
                   onNotify('success', 'minecraft-advancement-chat-ai.md をダウンロードしました。');
                 }}
               >
-                minecraft-advancement-chat-ai.md をダウンロード
+                <DownloadIcon />
+                <span>minecraft-advancement-chat-ai.md をダウンロード</span>
               </button>
               <CopyButton
                 text={standaloneSkillMd}
                 label="全文をコピー"
                 targetName="単一完結スキル markdown"
-                className="btn btn-accent"
+                className="btn"
                 onResult={(ok) =>
                   onNotify(
                     ok ? 'success' : 'error',
@@ -192,7 +194,7 @@ export function AiWorkflowView({
               <CopyButton
                 text={SAMPLE_PROMPT}
                 label="新規作成プロンプト例をコピー"
-                className="btn btn-sm btn-accent"
+                className="btn btn-sm"
                 onResult={(ok) =>
                   onNotify(
                     ok ? 'success' : 'error',
@@ -232,7 +234,8 @@ export function AiWorkflowView({
               className="btn btn-sm"
               onClick={() => jsonFileRef.current?.click()}
             >
-              .json ファイルを選択して読み込む
+              <UploadIcon />
+              <span>.json ファイルを選択</span>
             </button>
             <input
               ref={jsonFileRef}
@@ -247,8 +250,9 @@ export function AiWorkflowView({
               }}
             />
             {aiJsonInput ? (
-              <button type="button" className="btn btn-sm" onClick={() => handleInspectInput('')}>
-                入力をクリア
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => handleInspectInput('')}>
+                <CloseIcon />
+                <span>入力をクリア</span>
               </button>
             ) : null}
           </div>
@@ -258,7 +262,7 @@ export function AiWorkflowView({
             <textarea
               id={jsonInputId}
               rows={10}
-              placeholder='ここに ChatGPT / Claude / Gemini が出力した JSON を貼り付けてください...'
+              placeholder="ChatGPT / Claude / Gemini が出力した JSON を貼り付け"
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="none"
@@ -304,7 +308,7 @@ export function AiWorkflowView({
                       .join('\n')}`
                   }
                   label="エラー一覧をAI修正依頼文としてコピー"
-                  className="btn btn-sm btn-accent"
+                  className="btn btn-sm"
                   onResult={(ok) =>
                     onNotify(
                       ok ? 'success' : 'error',
@@ -329,7 +333,7 @@ export function AiWorkflowView({
                 </button>
                 <button
                   type="button"
-                  className="btn btn-accent"
+                  className="btn"
                   disabled={parsedProject.customTabs.length === 0}
                   onClick={handleApplyMergeTabs}
                 >

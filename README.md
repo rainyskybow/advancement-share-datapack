@@ -6,7 +6,7 @@ Minecraft Java Edition（`1.21.6` - `26.4`）サーバー向けに、サーバ�
 
 - **完全バニラ対応・公式ゲーム内GUI**: クライアントMODやサーバープラグイン不要。`1.21.6` 以降の公式 `/dialog` システムを利用し、全プレイヤー（非OP含む）がポーズ画面（`Esc` キー）の専用ボタンや `/trigger` コマンドからサーバー全体の進捗一覧・達成率・初回達成者・達成者リストを閲覧できます（`G` キーの Quick Actions 登録はデフォルトOFFの任意オプション）。
 - **`L` キー進捗共有のON/OFF切替**: 専用GUIでの閲覧に加え、誰かが達成した進捗をサーバー全員の `L` キー標準進捗画面へ自動付与する共有モードを管理者がON/OFFできます（オフライン復帰プレイヤーへの自動同期対応）。
-- **静的Web GUI（ノーコード進捗エディタ）**: ブラウザ完結（GitHub Pages等で配信可能）のWeb UIで、進捗ツリーのビジュアル編集、日本語テンプレートによる条件設定、外部データパックZIPの取り込み、サーバー導入用 `.zip` のワンクリック生成を行えます。
+- **静的Web GUI（ノーコード進捗エディタ）**: ブラウザ上でデータ処理を完結できる（GitHub Pages 等で配信可能な）静的 Web UI で、進捗ツリーのビジュアル編集、日本語テンプレートによる条件設定、外部データパックZIPのローカル解析・取り込み、サーバー導入用 `.zip` のワンクリック生成を行えます（プロジェクトデータやZIPファイルは外部送信されません。表示用 Web フォントの `Noto Sans JP` / `JetBrains Mono` のみ Google Fonts から `no-referrer` で読み込み、オフライン・遮断環境ではシステムフォントへ自動フォールバックします）。
 - **AIスキル（`SKILL.md`）による自然言語生成**: Agent Skills 仕様に準拠したスキルファイルを提供。コーディングAIエージェントでの自動ビルドだけでなく、ChatGPT / Claude / Gemini 等のチャットAIへMarkdownファイルを渡して生成したJSONを Web GUI へ取り込む運用にも対応します。
 - **幅広い最新バージョン対応**: Minecraft Java Edition `1.21.6` から最新 `26.4` までの `pack_format` / `min_format`、ゲームルール名変更、Predicate / Criteria 構文変更、および公式バニラ進捗差分（124 - 127種）をバージョンプロファイルで自動吸収します。
 
@@ -42,6 +42,9 @@ npm run cli -- build examples/sample-project.json --out output/adv_share-26.4.zi
 
 ```text
 advancement-share-datapack/
+├── .agents/
+│   └── skills/
+│       └── unslop/                           # Antigravity ワークスペーススキル（UIデザイン再設計ガイド・CC BY 4.0）
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                            # PR / main 向け自動型チェック・ビルド・テスト
@@ -76,10 +79,11 @@ advancement-share-datapack/
 ├── web/                                # 静的Web GUI（React 19 + Vite 8 + TypeScript）
 │   ├── vite.config.ts                  # GitHub Pages baseパス設定・静的アセット同期プラグイン
 │   ├── src/
-│   │   ├── components/                 # ツリーエディタ・ノーコード編集・確認モーダル・外部ZIP・AI連携・ガイド
+│   │   ├── components/                 # ツリーエディタ・統一ラインアイコン・ノーコード編集・確認モーダル・外部ZIP・AI連携・ガイド
+│   │   ├── styles/                     # グラファイト製図盤デザインシステム CSS
 │   │   ├── data/                       # Minecraft リソースIDプリセット辞書
 │   │   └── utils/                      # 自動整列・localStorage永続化・ダウンロード
-│   └── tests/                          # ビルド成果物・配布アセット・セキュリティ規約テスト
+│   └── tests/                          # ビルド成果物・配布アセット・セキュリティ・デザイン規約テスト
 └── examples/
     └── sample-project.json             # 共通プロジェクトJSONサンプル
 ```
@@ -111,6 +115,8 @@ npm test
   - `1.21.6-summary` から `26.4-summary` までの `version.json` および `data/advancement/data.min.json` をもとに、[vanilla-advancements.json](./packages/core/src/catalog/data/vanilla-advancements.json) および [versions.ts](./packages/core/src/catalog/versions.ts) を作成しました。
 - **ゲーム内公式 Dialog GUI・データパック設計リファレンス元**: [rainyskybow/world-atlas-datapack](https://github.com/rainyskybow/world-atlas-datapack)
   - ポーズ画面ランチャー、動的 Dialog 遷移設計、マクロ改行禁止規約、インライン `show_dialog` 詳細表示、プレイヤー名取得、O(1) 進捗同期パターンのベースとして参照しています。
+- **Web GUI デザイン再設計スキル（`.agents/skills/unslop/`）参照元**: [heydamir/unslop](https://github.com/heydamir/unslop)（Damir Sokolovsky / `@heydamir`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）
+  - 原著の [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ライセンス（[同梱 LICENSE](./.agents/skills/unslop/LICENSE)）を保持したうえで日本語化・絵文字除去を行い、Antigravity ワークスペーススキルとして配置し、Web GUI のデザイン再設計に適用しています。
 - **権利・非公式表記**:
   - Minecraft のゲーム内データ、進捗ID、アイテムID、翻訳キー等の権利は Mojang AB / Microsoft に帰属します。本プロジェクトは非公式ツールであり、Mojang AB または Microsoft の公式製品・提携製品ではありません。
 
@@ -125,4 +131,4 @@ npm test
 
 ## 作業情報
 
-- 要件定義・詳細設計・コア基盤構築・ドキュメント作成担当モデル: Gemini 4 Neon
+- 要件定義・詳細設計・コア基盤構築・Web GUI再設計・ドキュメント作成担当モデル: Gemini 4 Neon

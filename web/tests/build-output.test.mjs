@@ -166,3 +166,92 @@ test('5. Modern Web Guidance 準拠（color-scheme・structuredClone・A11y・�
     'ConfirmDialog.tsx は closedby 未対応ブラウザ向けフォールバックを備える必要があります',
   );
 });
+
+test('6. unslop ワークスペーススキル配置と日本語ワークベンチデザイン規約が維持されていること', () => {
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  const skillDir = path.join(REPO_ROOT, '.agents/skills/unslop');
+  const skillMdPath = path.join(skillDir, 'SKILL.md');
+  const licensePath = path.join(skillDir, 'LICENSE');
+  assert.equal(fs.existsSync(skillMdPath), true, '.agents/skills/unslop/SKILL.md が必要です');
+  assert.equal(fs.existsSync(licensePath), true, '.agents/skills/unslop/LICENSE (CC BY 4.0) が必要です');
+
+  const skillMd = fs.readFileSync(skillMdPath, 'utf8').replace(/\r\n/g, '\n');
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(skillMd)?.[1] ?? '';
+  assert.match(frontmatter, /^name:\s*unslop$/m, 'SKILL.md の frontmatter に name: unslop が必要です');
+  assert.match(frontmatter, /^license:\s*CC-BY-4\.0$/m, 'SKILL.md の frontmatter に license: CC-BY-4.0 が必要です');
+  assert.ok(frontmatter.includes('author: Damir Sokolovsky'), 'SKILL.md の frontmatter に原作者名が必要です');
+  assert.ok(
+    frontmatter.includes('source: https://github.com/heydamir/unslop'),
+    'SKILL.md の frontmatter に元リポジトリ URL が必要です',
+  );
+  assert.ok(
+    skillMd.includes('https://creativecommons.org/licenses/by/4.0/'),
+    'SKILL.md に CC BY 4.0 正規ライセンス URI へのリンクが必要です',
+  );
+  assert.equal(emojiRe.test(skillMd), false, 'SKILL.md に絵文字が含まれています');
+
+  const license = fs.readFileSync(licensePath, 'utf8');
+  assert.ok(
+    license.includes('Attribution 4.0 International'),
+    '.agents/skills/unslop/LICENSE は CC BY 4.0 本文である必要があります',
+  );
+
+  for (const ref of ['cjk.md', 'effects.md', 'refs.md', 'signs.md', 'tokens.md', 'visuals.md']) {
+    const refPath = path.join(skillDir, 'references', ref);
+    assert.equal(fs.existsSync(refPath), true, `references/${ref} が存在する必要があります`);
+    const refMd = fs.readFileSync(refPath, 'utf8');
+    assert.ok(
+      refMd.includes('Damir Sokolovsky') && refMd.includes('https://creativecommons.org/licenses/by/4.0/'),
+      `references/${ref} に原作者クレジットと CC BY 4.0 URI リンクが必要です`,
+    );
+    assert.equal(emojiRe.test(refMd), false, `references/${ref} に絵文字が含まれています`);
+  }
+
+  const indexHtml = fs
+    .readFileSync(path.join(WEB_DIR, 'index.html'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  assert.match(
+    indexHtml,
+    /<link[^>]+rel="stylesheet"[^>]+family=JetBrains\+Mono:wght@400;500&family=Noto\+Sans\+JP:wght@400;500;700&display=swap"[^>]+referrerpolicy="no-referrer"/,
+    'web/index.html に Noto Sans JP (400/500/700) と JetBrains Mono (400/500) の no-referrer 読込が必要です',
+  );
+
+  const css = fs
+    .readFileSync(path.join(WEB_DIR, 'src/styles/app.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+
+  const rootRules = [...css.matchAll(/#root[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  const rootLineBreaks = rootRules
+    .flatMap((rule) => [...rule.matchAll(/\bline-break\s*:\s*([^;]+);/g)])
+    .map((m) => (m[1] ?? '').trim());
+  assert.ok(rootLineBreaks.length > 0, 'app.css の #root ルールに line-break 指定が必要です');
+  assert.equal(
+    rootLineBreaks[rootLineBreaks.length - 1],
+    'strict',
+    'app.css の #root ルールの最終的な line-break は strict である必要があります',
+  );
+
+  const tabularRules = [...css.matchAll(/\.tabular[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  const tabularValues = tabularRules
+    .flatMap((rule) => [...rule.matchAll(/\bfont-variant-numeric\s*:\s*([^;]+);/g)])
+    .map((m) => (m[1] ?? '').trim());
+  assert.ok(tabularValues.length > 0, 'app.css の .tabular に font-variant-numeric 指定が必要です');
+  assert.equal(
+    tabularValues[tabularValues.length - 1],
+    'tabular-nums',
+    'app.css の .tabular の最終的な font-variant-numeric は tabular-nums である必要があります',
+  );
+
+  const navTabContainerRules = [...css.matchAll(/\.nav-tabs[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  assert.ok(
+    navTabContainerRules.some((rule) => /\bscroll-padding-inline\s*:/.test(rule)),
+    'app.css の .nav-tabs に横スクロール時のフォーカスリング保護用 scroll-padding-inline が必要です',
+  );
+
+  const brandRules = [...css.matchAll(/\.brand-mark[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  assert.ok(brandRules.length > 0, 'app.css に .brand-mark 定義が必要です');
+  assert.ok(
+    brandRules.every((rule) => !/(linear|radial|conic)-gradient/.test(rule)),
+    '.brand-mark はフラット単色デザインとし、グラデーションを使用しないでください',
+  );
+});

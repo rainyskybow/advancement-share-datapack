@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useId, useRef } from 'react';
+import { CloseIcon } from './Icons.js';
 
 export interface ConfirmDialogRequest {
   title: string;
@@ -130,10 +131,10 @@ export function ConfirmDialog({ request, onConfirm, onCancel }: ConfirmDialogPro
             <button
               type="submit"
               value="cancel"
-              className="btn btn-sm"
+              className="btn btn-sm btn-ghost btn-icon"
               aria-label="確認ダイアログを閉じる"
             >
-              閉じる
+              <CloseIcon />
             </button>
           </div>
           <p id={descId} className="confirm-dialog-message">

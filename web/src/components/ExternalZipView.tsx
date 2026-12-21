@@ -17,6 +17,7 @@ import type {
 } from '@advancement-share/core';
 import { generateUniqueId } from '../utils/project-helpers.js';
 import type { ConfirmDialogRequest } from './ConfirmDialog.js';
+import { SearchIcon, TrashIcon, UploadIcon } from './Icons.js';
 
 interface ExternalZipViewProps {
   project: AdvancementProject;
@@ -178,11 +179,12 @@ export function ExternalZipView({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
           >
+            <UploadIcon className="dropzone-icon" />
             <span className="dropzone-title">
-              ここに外部データパック (.zip) をドラッグ＆ドロップ、またはクリックして選択
+              外部データパック (.zip) をドロップ、またはクリックして選択
             </span>
             <span className="dropzone-subtitle">
-              最大 20MB / パストラバーサル・ZIPボム対策内蔵 / recipes および display なし内部進捗は自動除外
+              最大 20MB / パストラバーサル・ZIPボム対策内蔵 / recipes および display なし進捗は自動除外
             </span>
           </button>
           <input
@@ -209,9 +211,9 @@ export function ExternalZipView({
             <div className="form-section">
               <div className="pane-header pane-header-wrap">
                 <div>
-                  <strong>抽出結果: {parsed.packs.length}カテゴリ / {parsed.extractedCount}件</strong>
-                  <span className="result-meta">
-                    (除外: {parsed.skippedCount}件 / 選択中: {selectedIds.size}件)
+                  <strong className="tabular">抽出結果: {parsed.packs.length}カテゴリ / {parsed.extractedCount}件</strong>
+                  <span className="result-meta tabular">
+                    （除外: {parsed.skippedCount}件 / 選択中: {selectedIds.size}件）
                   </span>
                 </div>
                 <div className="inline-actions inline-actions-wrap">
@@ -252,16 +254,19 @@ export function ExternalZipView({
 
               <search className="field">
                 <label htmlFor={searchInputId}>進捗IDまたはタイトルで絞り込み</label>
-                <input
-                  id={searchInputId}
-                  type="search"
-                  placeholder="例: minecraft:adventure または タイトル"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+                <div className="search-input-wrap">
+                  <SearchIcon className="search-input-icon" />
+                  <input
+                    id={searchInputId}
+                    type="search"
+                    placeholder="例: minecraft:adventure または タイトル"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
               </search>
 
               <div
@@ -320,7 +325,7 @@ export function ExternalZipView({
 
         {/* 取り込み済み外部パック一覧 */}
         <section className="panel">
-          <h2>統合済みの外部パック ({project.externalPacks.length}カテゴリ)</h2>
+          <h2 className="tabular">統合済みの外部パック（{project.externalPacks.length}カテゴリ）</h2>
           {project.externalPacks.length === 0 ? (
             <div className="empty-state">
               まだ外部データパックは取り込まれていません。上のエリアから <code className="mono">.zip</code> を読み込むとここに表示されます。
@@ -332,8 +337,8 @@ export function ExternalZipView({
                   <div className="pane-header">
                     <div>
                       <strong>{ext.name}</strong>
-                      <span className="mono result-meta">
-                        id: {ext.id} ({ext.entries.length}件)
+                      <span className="mono result-meta tabular">
+                        id: {ext.id}（{ext.entries.length}件）
                       </span>
                     </div>
                     <button
@@ -341,7 +346,8 @@ export function ExternalZipView({
                       className="btn btn-sm btn-danger"
                       onClick={() => handleDeleteExternalPack(ext)}
                     >
-                      削除
+                      <TrashIcon />
+                      <span>削除</span>
                       <span className="visually-hidden">（外部パック {ext.name}）</span>
                     </button>
                   </div>
